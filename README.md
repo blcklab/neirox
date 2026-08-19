@@ -1,17 +1,18 @@
 # neiroX
 
-neiroX is a lightweight, framework-agnostic TypeScript music player with a headless core and an optional dynamic DOM UI.
+A lightweight, framework-agnostic music player for modern websites.
+
+Use neiroX with plain HTML, JavaScript, TypeScript, Vue, React, Svelte, Astro, or any other frontend stack.
 
 - Zero runtime dependencies
-- Native `HTMLAudioElement`
-- Vanilla JS/TS, Vue, React, Svelte, Astro, or static HTML
-- Typed events and immutable public state
-- Queue, shuffle, loop, persistence, Media Session, keyboard controls
-- Inline, docked, and floating player positions
-- Minimal, mini, bar, compact, card, full, and playlist modes
-- ESM + CJS + `.d.ts`
-- No top-level DOM or playback side effects
-- Optional copy-paste CDN embed and `<neirox-player>` custom element
+- Responsive built-in player UI
+- Headless mode
+- Playlist, queue, shuffle, and loop
+- Inline, docked, and floating layouts
+- Light, dark, and automatic themes
+- Media Session and keyboard controls
+- Copy-paste CDN embed
+- TypeScript support
 
 ## Install
 
@@ -19,9 +20,42 @@ neiroX is a lightweight, framework-agnostic TypeScript music player with a headl
 npm install neirox
 ```
 
-## Copy-paste CDN embed
+## Quick start
 
-After publishing to npm, a plain HTML site can use the standalone embed bundle with no npm, framework, or build step. The standalone bundle injects the neiroX UI styles, registers `<neirox-player>`, mounts JSON embeds, and watches added/removed embed nodes for cleanup.
+```html
+<div id="music-player"></div>
+```
+
+```ts
+import { createPlayer } from 'neirox';
+import 'neirox/styles.css';
+
+const player = createPlayer({
+  target: '#music-player',
+  playlist: {
+    tracks: [
+      {
+        id: 'night-drive',
+        src: '/music/night-drive.mp3',
+        title: 'Night Drive',
+        artist: 'Artist',
+        artwork: '/covers/night-drive.webp'
+      }
+    ]
+  },
+  ui: {
+    mode: 'bar',
+    position: 'inline',
+    theme: 'auto'
+  }
+});
+```
+
+That's it. neiroX creates the player UI and handles playback.
+
+## Use without npm
+
+Add neiroX directly to a normal HTML page:
 
 ```html
 <script src="https://cdn.jsdelivr.net/npm/neirox@latest/dist/neirox.embed.js"></script>
@@ -34,7 +68,7 @@ After publishing to npm, a plain HTML site can use the standalone embed bundle w
 </neirox-player>
 ```
 
-`src` points to the normal neiroX playlist JSON contract:
+Example `playlist.json`:
 
 ```json
 {
@@ -45,12 +79,18 @@ After publishing to npm, a plain HTML site can use the standalone embed bundle w
       "title": "Night Drive",
       "artist": "Artist",
       "artwork": "/covers/night-drive.webp"
+    },
+    {
+      "id": "blue-moon",
+      "src": "/music/blue-moon.mp3",
+      "title": "Blue Moon",
+      "artist": "Artist"
     }
   ]
 }
 ```
 
-You can also keep the complete player configuration directly in HTML:
+You can also put the configuration directly in HTML:
 
 ```html
 <script src="https://cdn.jsdelivr.net/npm/neirox@latest/dist/neirox.embed.js"></script>
@@ -77,192 +117,128 @@ You can also keep the complete player configuration directly in HTML:
 </script>
 ```
 
-The JSON block is inert data (`type="application/json"`), so the browser does not execute its contents as JavaScript. neiroX creates an internal host for it and removes the player cleanly if the source node is later removed from the page.
+## Tracks
 
-A custom element may also contain JSON directly:
-
-```html
-<neirox-player mode="card" theme="dark">
-{
-  "playlist": {
-    "tracks": [
-      { "id": "1", "src": "/song.mp3", "title": "Song" }
-    ]
-  }
-}
-</neirox-player>
-```
-
-The standalone bundle exposes a small global API as `window.neiroX` for advanced no-build usage:
-
-```js
-neiroX.startNeiroXEmbed();
-neiroX.defineNeiroXPlayer();
-neiroX.autoMountEmbeds();
-```
-
-The normal npm/module entries do **not** auto-scan the DOM. Auto behavior belongs only to the standalone embed bundle.
-
-## Programmatic embed module
-
-For applications that want the embed lifecycle but still use a bundler:
-
-```ts
-import {
-  bootstrapNeiroX,
-  defineNeiroXPlayer,
-  autoMountEmbeds
-} from 'neirox/embed';
-
-const controller = bootstrapNeiroX();
-
-// Later, if the whole embed environment should be shut down:
-controller.destroy();
-```
-
-Importing `neirox/embed` itself is side-effect-free; call `bootstrapNeiroX()` explicitly.
-
-## 30-second start
-
-Import the stylesheet once when using the built-in UI:
-
-```ts
-import 'neirox/styles.css';
-import { createPlayer } from 'neirox';
-
-const player = createPlayer({
-  playlist: {
-    tracks: [
-      {
-        id: 'night-drive',
-        src: '/music/night-drive.mp3',
-        title: 'Night Drive',
-        artist: 'Artist',
-        artwork: '/covers/night-drive.webp'
-      }
-    ]
-  },
-  target: '#music-player',
-  ui: {
-    mode: 'bar',
-    position: 'inline'
-  }
-});
-```
-
-## Headless core
-
-```ts
-import { Player } from 'neirox/core';
-
-const player = new Player();
-
-await player.loadPlaylist({
-  tracks: [{ id: '1', src: '/song.mp3', title: 'Song' }]
-});
-
-player.on('trackchange', ({ track }) => console.log(track.title));
-await player.play();
-```
-
-Importing `neirox/core` does not include the DOM UI entry point.
-
-## Track JSON
-
-```ts
-interface Track {
-  id: string;
-  src: string;
-  title: string;
-  artist?: string;
-  album?: string;
-  artwork?: string;
-  duration?: number;
-  year?: number;
-  genre?: string;
-  description?: string;
-  lyrics?: string;
-  lyricsUrl?: string;
-  waveform?: string | number[];
-  accentColor?: string;
-  [key: string]: unknown;
-}
-```
-
-Unknown fields are preserved. Add application metadata without adapting the player schema.
+A track only needs `id`, `src`, and `title`:
 
 ```ts
 {
-  id: 'world-theme',
-  src: '/music/world.mp3',
-  title: 'Black Lab Prime',
-  world: 'black-lab-prime',
-  mood: 'night'
+  id: 'song-1',
+  src: '/music/song.mp3',
+  title: 'My Song'
 }
 ```
 
-## Remote playlist JSON
+Optional metadata:
+
+```ts
+{
+  artist: 'Artist',
+  album: 'Album',
+  artwork: '/cover.webp',
+  duration: 240,
+  year: 2026,
+  genre: 'Electronic',
+  accentColor: '#8b5cf6'
+}
+```
+
+Custom fields are preserved, so you can attach your own metadata.
+
+## Load a playlist
+
+From a JSON file:
 
 ```ts
 await player.loadPlaylist('/music/playlist.json');
 ```
 
-## UI modes
+Or directly:
 
 ```ts
-player.ui?.setMode('minimal');
+await player.loadPlaylist({
+  tracks: [
+    { id: '1', src: '/music/song.mp3', title: 'Song' }
+  ]
+});
+```
+
+## Player modes
+
+Available modes:
+
+```text
+minimal
+mini
+bar
+compact
+card
+full
+playlist
+```
+
+Change modes at runtime:
+
+```ts
 player.ui?.setMode('mini');
 player.ui?.setMode('bar');
-player.ui?.setMode('compact');
-player.ui?.setMode('card');
 player.ui?.setMode('full');
-player.ui?.setMode('playlist');
 ```
 
-Changing UI mode does not recreate the underlying audio player.
+Changing the UI mode does not restart the current track.
 
-## Positioning
+## Player positions
 
-```ts
-player.ui?.setPosition('inline');
-player.ui?.setPosition('top');
-player.ui?.setPosition('bottom');
-player.ui?.setPosition('top-left');
-player.ui?.setPosition('top-right');
-player.ui?.setPosition('bottom-left');
-player.ui?.setPosition('bottom-right');
+Available positions:
+
+```text
+inline
+top
+bottom
+top-left
+top-right
+bottom-left
+bottom-right
 ```
 
-Floating/docked positions support safe-area insets.
-
-## Expand / collapse
+Bottom player:
 
 ```ts
-const player = createPlayer({
+createPlayer({
+  playlist,
+  ui: {
+    mode: 'bar',
+    position: 'bottom'
+  }
+});
+```
+
+Floating player:
+
+```ts
+createPlayer({
   playlist,
   ui: {
     mode: 'mini',
-    expandable: true,
-    collapsedMode: 'mini',
-    expandedMode: 'full'
+    position: 'bottom-right'
   }
 });
-
-player.ui?.expand();
-player.ui?.collapse();
 ```
 
-## Responsive UI
+## Responsive layouts
 
 ```ts
-ui: {
-  mode: 'bar',
-  responsive: {
-    mobile: 'mini',
-    tablet: 'compact',
-    desktop: 'bar'
+createPlayer({
+  playlist,
+  ui: {
+    mode: 'bar',
+    responsive: {
+      mobile: 'mini',
+      tablet: 'compact',
+      desktop: 'bar'
+    }
   }
-}
+});
 ```
 
 ## Playback API
@@ -272,18 +248,33 @@ await player.play();
 player.pause();
 await player.toggle();
 player.stop();
+
 await player.next();
 await player.previous();
+
 player.seek(42);
 player.seekBy(10);
 player.setVolume(0.8);
-player.setMuted(true);
 player.mute();
 player.unmute();
 player.setPlaybackRate(1.25);
 player.setShuffle(true);
 player.setLoop('playlist');
-await player.selectTrack('track-id');
+```
+
+Loop modes are `none`, `track`, and `playlist`.
+
+Select a track:
+
+```ts
+await player.selectTrack('song-2');
+```
+
+Read the current track or state:
+
+```ts
+const track = player.getCurrentTrack();
+const state = player.getState();
 ```
 
 ## Queue
@@ -294,94 +285,57 @@ player.queue.playNext(track);
 player.queue.remove(track.id);
 player.queue.move(track.id, 0);
 player.queue.clear();
-player.queue.getTracks();
-```
-
-The queue is separate from the original playlist object.
-
-## State
-
-```ts
-const state = player.getState();
-```
-
-Statuses:
-
-```txt
-idle | loading | ready | playing | paused | buffering | ended | error
-```
-
-Subscribe to all state changes:
-
-```ts
-const unsubscribe = player.subscribe((state) => {
-  console.log(state.status, state.currentTime);
-});
 ```
 
 ## Events
 
 ```ts
-player.on('play', handler);
-player.on('pause', handler);
-player.on('ended', handler);
-player.on('trackchange', handler);
-player.on('timeupdate', handler);
-player.on('volumechange', handler);
-player.on('playlistchange', handler);
-player.on('queuechange', handler);
-player.on('error', handler);
-```
+player.on('play', () => {
+  console.log('Playing');
+});
 
-`on()` returns an unsubscribe function. `off()` and `once()` are also available.
+player.on('trackchange', ({ track }) => {
+  console.log(track.title);
+});
 
-## Persistence
-
-```ts
-const player = createPlayer({
-  playlist,
-  persistence: {
-    enabled: true,
-    key: 'site-music',
-    restore: true
-  }
+player.on('error', ({ error }) => {
+  console.error(error);
 });
 ```
 
-Track, position, volume, mute, shuffle, and loop are restored. Playback itself is not blindly resumed because browsers may require fresh user interaction.
+Common events:
 
-## Media Session
-
-```ts
-createPlayer({ playlist, mediaSession: true });
+```text
+play
+pause
+ended
+trackchange
+timeupdate
+volumechange
+playlistchange
+queuechange
+error
 ```
 
-When supported by the browser, track metadata and system play/pause/seek/next/previous actions are connected to the player.
+## Themes
 
-## Keyboard
-
-```ts
-createPlayer({ playlist, keyboard: true });
-```
-
-Default shortcuts:
-
-- Space: play/pause
-- Left / Right: seek
-- Up / Down: volume
-- M: mute
-- N: next
-- P: previous
-
-Inputs, textareas, selects, and contenteditable regions are ignored.
-
-## Theming
+Use `light`, `dark`, or `auto`:
 
 ```ts
-ui: { theme: 'auto' }
+ui: {
+  theme: 'auto'
+}
 ```
 
-Use `light`, `dark`, or `auto`. Override CSS variables on the player or an ancestor:
+Change the theme at runtime:
+
+```ts
+player.ui?.setTheme('dark');
+player.ui?.setTheme('light');
+player.ui?.setTheme('auto');
+```
+
+Customize colors with CSS variables:
 
 ```css
 .nx-player {
@@ -390,51 +344,63 @@ Use `light`, `dark`, or `auto`. Override CSS variables on the player or an ances
   --player-muted: #9294a0;
   --player-accent: #8b5cf6;
   --player-radius: 20px;
-  --player-artwork-radius: 12px;
 }
 ```
 
-Tracks can optionally provide `accentColor` to change the active player's accent dynamically.
-
-## Runtime theme switching
+## Useful options
 
 ```ts
-player.ui?.setTheme('dark');
-player.ui?.setTheme('light');
-player.ui?.setTheme('auto');
+const player = createPlayer({
+  playlist,
+  mediaSession: true,
+  keyboard: true,
+  persistence: {
+    enabled: true,
+    key: 'site-music',
+    restore: true
+  },
+  ui: {
+    mode: 'mini',
+    position: 'bottom-right',
+    expandable: true,
+    collapsedMode: 'mini',
+    expandedMode: 'full'
+  }
+});
 ```
 
-## Declarative auto-mount
+Default keyboard shortcuts:
 
-Auto-mount is explicit; importing the package never scans the DOM.
+| Key | Action |
+| --- | --- |
+| Space | Play / pause |
+| Left / Right | Seek |
+| Up / Down | Volume |
+| M | Mute |
+| N | Next |
+| P | Previous |
 
-```html
-<div
-  data-neirox
-  data-playlist="/music/playlist.json"
-  data-mode="card"
-  data-position="inline"
-  data-theme="auto"
-></div>
-```
+## Headless mode
+
+Use neiroX without the built-in UI:
 
 ```ts
-import { autoMount } from 'neirox/ui';
-autoMount();
+import { Player } from 'neirox/core';
+
+const player = new Player();
+
+await player.loadPlaylist({
+  tracks: [
+    { id: '1', src: '/music/song.mp3', title: 'Song' }
+  ]
+});
+
+player.on('trackchange', ({ track }) => {
+  console.log(track.title);
+});
+
+await player.play();
 ```
-
-## Accessibility
-
-The built-in UI uses native buttons and range inputs, keyboard focus states, ARIA labels, pressed states, busy state, and `prefers-reduced-motion` support.
-
-## Multiple players
-
-```ts
-const music = createPlayer({ playlist: musicPlaylist, ui: false });
-const preview = createPlayer({ playlist: previewPlaylist, ui: false });
-```
-
-Instances do not share queue or playback state.
 
 ## Cleanup
 
@@ -442,45 +408,11 @@ Instances do not share queue or playback state.
 player.destroy();
 ```
 
-This removes player listeners, keyboard handlers, Media Session handlers, UI observers, DOM UI, and the audio source.
+## Browser support
 
-## Package entry points
+neiroX targets modern ES2020+ browsers with `HTMLAudioElement`.
 
-```ts
-import { createPlayer, PlayerUI } from 'neirox';
-import { Player } from 'neirox/core';
-import { PlayerUI as UIOnly } from 'neirox/ui';
-import { bootstrapNeiroX } from 'neirox/embed';
-import type { Track, PlaylistData, PlayerState } from 'neirox';
-```
-
-Built-in styles:
-
-```ts
-import 'neirox/styles.css';
-```
-
-Standalone no-build browser file after publishing:
-
-```txt
-dist/neirox.embed.js
-```
-
-## Development
-
-```bash
-npm install
-npm run typecheck
-npm test
-npm run build
-npm run size
-npm run smoke
-npm run dev:demo
-```
-
-## Browser target
-
-Modern ES2020+ browsers with `HTMLAudioElement`. Media Session and ResizeObserver behavior is feature-detected.
+Features such as Media Session are enabled only when supported by the browser.
 
 ## License
 
