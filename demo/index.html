@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>neirox showcase</title>
+  <link rel="stylesheet" href="/demo.css" />
+  <link rel="stylesheet" href="../src/styles/player.css" />
+</head>
+<body>
+  <main class="demo-shell">
+    <header>
+      <p class="eyebrow">neirox / v0.1.0</p>
+      <h1>One engine. Any layout.</h1>
+      <p>Switch modes and positions while playback stays alive.</p>
+    </header>
+
+    <section class="panel">
+      <div class="group">
+        <span>Mode</span>
+        <button data-mode="mini">Mini</button>
+        <button data-mode="card">Card</button>
+        <button data-mode="bar">Bar</button>
+        <button data-mode="full">Full</button>
+        <button data-mode="playlist">Playlist</button>
+      </div>
+      <div class="group">
+        <span>Position</span>
+        <button data-position="inline">Inline</button>
+        <button data-position="top">Top</button>
+        <button data-position="bottom">Bottom</button>
+        <button data-position="bottom-left">Bottom left</button>
+        <button data-position="bottom-right">Bottom right</button>
+      </div>
+      <div class="group">
+        <span>Theme</span>
+        <button data-theme="auto">Auto</button>
+        <button data-theme="light">Light</button>
+        <button data-theme="dark">Dark</button>
+      </div>
+    </section>
+
+    <section class="stage">
+      <div id="music-player"></div>
+    </section>
+  </main>
+  <script type="module" src="/main.ts"></script>
+</body>
+</html>

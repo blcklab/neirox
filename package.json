@@ -1,0 +1,66 @@
+{
+  "name": "neirox",
+  "version": "0.1.0",
+  "description": "neiroX \u2014 framework-agnostic, zero-runtime-dependency TypeScript music player with dynamic UI and optional no-build embeds.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/types/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": [
+    "./dist/styles/player.css",
+    "./dist/neirox.embed.js",
+    "./dist/neirox.embed.min.js"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/esm/index.js",
+      "require": "./dist/cjs/index.js"
+    },
+    "./core": {
+      "types": "./dist/types/core/index.d.ts",
+      "import": "./dist/esm/core/index.js",
+      "require": "./dist/cjs/core/index.js"
+    },
+    "./ui": {
+      "types": "./dist/types/ui/index.d.ts",
+      "import": "./dist/esm/ui/index.js",
+      "require": "./dist/cjs/ui/index.js"
+    },
+    "./styles.css": "./dist/styles/player.css",
+    "./package.json": "./package.json",
+    "./embed": {
+      "types": "./dist/types/embed/index.d.ts",
+      "import": "./dist/esm/embed/index.js",
+      "require": "./dist/cjs/embed/index.js"
+    },
+    "./embed.js": "./dist/neirox.embed.js"
+  },
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "npm run clean && tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json && node scripts/postbuild.mjs && npm run build:embed",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test && npm run build && npm run size",
+    "size": "node scripts/size-report.mjs",
+    "dev:demo": "vite demo",
+    "smoke": "npm run build && node scripts/smoke.mjs",
+    "build:embed": "node scripts/build-embed.mjs"
+  },
+  "devDependencies": {
+    "happy-dom": "^20.11.1",
+    "typescript": "^5.9.2",
+    "vite": "^7.1.2",
+    "vitest": "^4.1.10"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

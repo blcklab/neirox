@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>neiroX Embed Demo</title>
+  <style>
+    body { margin: 0; min-height: 100vh; padding: 48px; font: 16px/1.5 system-ui, sans-serif; background: #0d0e12; color: #f7f7fb; }
+    main { width: min(760px, 100%); margin: auto; }
+    code { color: #b8a8ff; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>neiroX standalone embed</h1>
+    <p>This page uses only a classic <code>&lt;script src&gt;</code> and the <code>&lt;neirox-player&gt;</code> element.</p>
+
+    <neirox-player mode="card" position="inline" theme="dark">
+    {
+      "playlist": {
+        "tracks": [
+          {
+            "id": "demo-1",
+            "src": "https://interactive-examples.mdn.mozilla.net/media/cc0-audio/t-rex-roar.mp3",
+            "title": "Demo Audio",
+            "artist": "neiroX"
+          }
+        ]
+      },
+      "ui": {
+        "expandable": true,
+        "expandedMode": "full"
+      }
+    }
+    </neirox-player>
+  </main>
+
+  <script src="../dist/neirox.embed.js"></script>
+</body>
+</html>
