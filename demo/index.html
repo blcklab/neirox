@@ -5,14 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>neirox showcase</title>
   <link rel="stylesheet" href="/demo.css" />
-  <link rel="stylesheet" href="../src/styles/player.css" />
 </head>
 <body>
   <main class="demo-shell">
     <header>
-      <p class="eyebrow">neirox / v0.1.0</p>
+      <p class="eyebrow">neirox / v0.3.0</p>
       <h1>One engine. Any layout.</h1>
-      <p>Switch modes and positions while playback stays alive.</p>
+      <p>Play direct audio, switch playlists, import RSS podcasts, and use official YouTube playback from one player.</p>
     </header>
 
     <section class="panel">
@@ -29,14 +28,47 @@
         <button data-position="inline">Inline</button>
         <button data-position="top">Top</button>
         <button data-position="bottom">Bottom</button>
+        <button data-position="top-left">Top left</button>
+        <button data-position="top-right">Top right</button>
         <button data-position="bottom-left">Bottom left</button>
         <button data-position="bottom-right">Bottom right</button>
+        <button data-position="free">Free</button>
       </div>
       <div class="group">
         <span>Theme</span>
         <button data-theme="auto">Auto</button>
         <button data-theme="light">Light</button>
         <button data-theme="dark">Dark</button>
+      </div>
+      <div class="group">
+        <span>Title</span>
+        <button data-title-style="sumi">Sumi ASCII</button>
+        <button data-title-style="plain">Plain</button>
+      </div>
+      <div class="group">
+        <span>Sumi effect</span>
+        <button data-sumi-effect="none">None</button>
+        <button data-sumi-effect="accent">Accent</button>
+        <button data-sumi-effect="gradient">Gradient</button>
+        <button data-sumi-effect="glow">Glow</button>
+      </div>
+      <div class="group">
+        <span>Sumi layout</span>
+        <button data-sumi-layout="full">Full</button>
+        <button data-sumi-layout="fitted">Fitted</button>
+        <button data-sumi-layout="smushed">Smushed</button>
+      </div>
+      <div class="group">
+        <span>Player</span>
+        <button data-action="playlist">Toggle playlist</button>
+        <button data-action="new-playlist">Create playlist</button>
+        <button data-action="seek-60">Jump to 1:00</button>
+        <input id="rss-url" type="url" placeholder="Podcast RSS URL" aria-label="Podcast RSS URL" />
+        <button data-action="load-rss">Import RSS</button>
+        <button data-action="minimize" aria-pressed="false">Minimize</button>
+        <button data-action="custom-theme" aria-pressed="false">Custom CSS: off</button>
+        <button data-action="draggable">Draggable: off</button>
+        <button data-action="resizable">Resizable: off</button>
       </div>
     </section>
 

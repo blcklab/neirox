@@ -9,6 +9,23 @@ header > p:last-child { font-size: 18px; opacity: .66; }
 .panel { margin: 42px 0 24px; padding: 16px; display: grid; gap: 12px; border: 1px solid color-mix(in srgb, CanvasText 12%, transparent); border-radius: 18px; }
 .group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .group span { width: 74px; opacity: .56; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
-button { border: 1px solid color-mix(in srgb, CanvasText 12%, transparent); background: color-mix(in srgb, CanvasText 5%, transparent); color: inherit; border-radius: 999px; padding: 8px 12px; cursor: pointer; }
+.panel button { border: 1px solid color-mix(in srgb, CanvasText 12%, transparent); background: color-mix(in srgb, CanvasText 5%, transparent); color: inherit; border-radius: 999px; padding: 8px 12px; cursor: pointer; }
+.panel button.is-active { border-color: color-mix(in srgb, CanvasText 36%, transparent); background: color-mix(in srgb, CanvasText 13%, transparent); }
 .stage { min-height: 500px; display: grid; place-items: center; border: 1px dashed color-mix(in srgb, CanvasText 16%, transparent); border-radius: 24px; padding: 28px; }
 #music-player { width: 100%; display: grid; place-items: center; }
+
+
+/* Demo-only example: customize accents/controls while preserving the selected built-in light/dark surface theme. */
+.nx-player.custom-neirox-theme {
+  --player-accent: #ff4fa3;
+  --player-play-background: #ff4fa3;
+  --player-play-color: #19040e;
+  --player-play-hover-background: #ff79b8;
+  --player-control-hover-background: rgba(255, 79, 163, .12);
+  --player-progress-fill: #ff4fa3;
+  --player-progress-thumb: #fff;
+  --player-volume-fill: #ff4fa3;
+  --player-playlist-item-active-background: rgba(255, 79, 163, .15);
+  --player-radius: 24px;
+  --player-play-radius: 12px;
+}

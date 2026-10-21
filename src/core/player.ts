@@ -7,12 +7,21 @@ import type {
   PlayerError,
   PlayerEventMap,
   PlayerState,
+  PlaylistCollectionData,
   PlaylistData,
+  CreatePlaylistInput,
+  PlaylistSelectionOptions,
+  RssLoadOptions,
+  ExternalPlaylistSource,
   Track
 } from '../types/index.js';
 import { PlayerQueue } from './queue.js';
+import { PlaylistCollection } from './playlists.js';
 import { PlayerPersistence, type PersistedPlayerState } from './persistence.js';
 import { PlayerMediaSession } from './media-session.js';
+import { getTrackSourceType } from '../types/source.js';
+import { applyRssProxy, parseRssPlaylist } from '../sources/rss.js';
+import { YouTubePlayback } from '../sources/youtube.js';
 
 const DEFAULT_STATE: PlayerState = Object.freeze({
   status: 'idle',
@@ -30,14 +39,20 @@ const DEFAULT_STATE: PlayerState = Object.freeze({
 
 export class Player {
   readonly queue: PlayerQueue;
+  private readonly playlistCollection: PlaylistCollection;
 
   private readonly emitter = new Emitter<PlayerEventMap>();
   private readonly config: PlayerConfig;
   private state: PlayerState;
   private playlist: PlaylistData | null = null;
+  private readonly playlistSessions = new Map<string, { trackId?: string; currentTime: number }>();
   private audio: HTMLAudioElement | null = null;
+  private youtube: YouTubePlayback | null = null;
+  private youtubeTarget: HTMLElement | null = null;
+  private playbackKind: 'audio' | 'youtube' = 'audio';
   private destroyed = false;
   private loadToken = 0;
+  private pendingSeekTime: number | null = null;
   private persistence: PlayerPersistence | null = null;
   private pendingRestore: PersistedPlayerState | null = null;
   private mediaSession: PlayerMediaSession | null = null;
@@ -56,6 +71,9 @@ export class Player {
     });
 
     this.queue = new PlayerQueue((tracks) => this.emitter.emit('queuechange', { tracks }));
+    this.playlistCollection = new PlaylistCollection((playlists, activePlaylistId) => {
+      this.emitter.emit('playlistschange', { playlists, activePlaylistId });
+    });
     this.queue.setShuffle(this.state.shuffle);
 
     if (config.persistence !== false && config.persistence?.enabled) {
@@ -77,7 +95,13 @@ export class Player {
 
     if (config.keyboard) this.installKeyboard(config.keyboard === true ? {} : config.keyboard);
     if (!config.lazy && (config.volume != null || config.muted != null || config.playbackRate != null)) this.ensureAudio();
-    if (config.playlist) void this.loadPlaylist(config.playlist).then(() => {
+    if (config.source) void this.loadSource(config.source).then(() => {
+      if (config.autoplay) void this.play();
+    });
+    else if (config.playlists) void this.loadPlaylists(config.playlists, config.activePlaylistId).then(() => {
+      if (config.autoplay) void this.play();
+    });
+    else if (config.playlist) void this.loadPlaylist(config.playlist).then(() => {
       if (config.autoplay) void this.play();
     });
   }
@@ -101,50 +125,209 @@ export class Player {
 
   async loadPlaylist(input: PlaylistData | string): Promise<void> {
     this.assertAlive();
-    let playlist: PlaylistData;
+    const playlist = await this.resolvePlaylist(input);
+    if (!playlist) return;
+    this.validatePlaylist(playlist);
+    this.playlistSessions.clear();
+    const normalized = this.playlistCollection.setPlaylists([playlist], playlist.id) ?? playlist;
+    await this.activatePlaylist(normalized, { applyPersistence: true, restoreSession: false });
+  }
+
+  async loadPlaylists(
+    input: PlaylistCollectionData | PlaylistData[] | string,
+    activePlaylistId?: string
+  ): Promise<void> {
+    this.assertAlive();
+    let collection: PlaylistCollectionData | PlaylistData[];
     if (typeof input === 'string') {
       try {
         const response = await fetch(input);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        playlist = await response.json() as PlaylistData;
+        collection = await response.json() as PlaylistCollectionData | PlaylistData[];
       } catch (cause) {
-        this.fail({ code: 'NETWORK_ERROR', message: `Failed to load playlist: ${input}`, cause });
+        this.fail({ code: 'NETWORK_ERROR', message: `Failed to load playlists: ${input}`, cause });
         return;
       }
     } else {
-      playlist = input;
+      collection = input;
     }
 
-    this.validatePlaylist(playlist);
-    this.playlist = playlist;
-    this.queue.setTracks(playlist.tracks, playlist.tracks.length ? 0 : -1);
-    this.emitter.emit('playlistchange', { playlist });
+    const playlists = Array.isArray(collection) ? collection : collection.playlists;
+    if (!Array.isArray(playlists)) throw new TypeError('Playlist collection must contain a playlists array.');
+    for (const playlist of playlists) this.validatePlaylist(playlist);
 
-    if (!playlist.tracks.length) {
+    const requestedActiveId = activePlaylistId ?? (Array.isArray(collection) ? undefined : collection.activePlaylistId);
+    const active = this.playlistCollection.setPlaylists(playlists, requestedActiveId);
+    this.playlistSessions.clear();
+
+    if (!active) {
+      this.playlist = null;
+      this.queue.clear();
       this.setState({ status: 'idle', track: null, currentIndex: -1, currentTime: 0, duration: 0, buffered: 0 });
       return;
     }
 
-    const restore = this.pendingRestore;
-    this.pendingRestore = null;
-    if (restore) {
-      if (typeof restore.volume === 'number') this.setVolume(restore.volume);
-      if (typeof restore.muted === 'boolean') this.setMuted(restore.muted);
-      if (typeof restore.shuffle === 'boolean') this.setShuffle(restore.shuffle);
-      if (restore.loop) this.setLoop(restore.loop);
-      if (restore.trackId) this.queue.setCurrentById(restore.trackId);
+    await this.activatePlaylist(active, { applyPersistence: true, restoreSession: false });
+  }
+
+  async loadSource(source: ExternalPlaylistSource): Promise<PlaylistData | null> {
+    this.assertAlive();
+    if (source.type === 'rss') return this.loadRss(source.url, source.options ?? {});
+    return null;
+  }
+
+  async loadRss(url: string, options: RssLoadOptions = {}): Promise<PlaylistData | null> {
+    this.assertAlive();
+    const sourcesConfig = this.config.sources === false ? undefined : this.config.sources;
+    const rssConfig = sourcesConfig?.rss === false ? undefined : sourcesConfig?.rss;
+    if (this.config.sources === false || sourcesConfig?.rss === false) {
+      throw new Error('RSS sources are disabled in PlayerConfig.sources.');
     }
 
-    const track = this.queue.current() ?? playlist.tracks[0]!;
-    await this.load(track);
-    if (restore?.currentTime && restore.currentTime > 0) this.seek(restore.currentTime);
+    const proxy = options.proxy ?? rssConfig?.proxy;
+    const requestUrl = applyRssProxy(url, proxy);
+    const fetcher = options.fetcher ?? ((input: string) => fetch(input));
+    let response: Response;
+    try {
+      response = await fetcher(requestUrl);
+    } catch (cause) {
+      this.fail({ code: 'NETWORK_ERROR', message: `Failed to load RSS feed: ${url}`, cause });
+      return null;
+    }
+    if (!response.ok) {
+      this.fail({ code: 'NETWORK_ERROR', message: `Failed to load RSS feed: ${url} (HTTP ${response.status})` });
+      return null;
+    }
+
+    let playlist: PlaylistData;
+    try {
+      playlist = parseRssPlaylist(await response.text(), {
+        ...(options.id ? { id: options.id } : {}),
+        ...(options.title ? { title: options.title } : {}),
+        ...(options.description ? { description: options.description } : {}),
+        ...(options.artwork ? { artwork: options.artwork } : {}),
+        sourceUrl: url
+      });
+    } catch (cause) {
+      this.fail({ code: 'SOURCE_ERROR', message: `Failed to parse RSS feed: ${url}`, cause });
+      return null;
+    }
+
+    const existing = this.playlistCollection.get(playlist.id ?? '');
+    let result: PlaylistData;
+    if (existing) {
+      const activeId = this.getActivePlaylistId() ?? undefined;
+      const all = this.playlistCollection.getAll().map((item) => item.id === existing.id ? playlist : item);
+      this.playlistCollection.setPlaylists(all, activeId);
+      result = this.playlistCollection.get(playlist.id!) ?? playlist;
+    } else {
+      result = this.playlistCollection.add(playlist);
+      this.emitter.emit('playlistcreated', { playlist: result });
+    }
+
+    if (options.select ?? true) {
+      const autoplay = options.autoplay ?? false;
+      if (this.playlist?.id === result.id) {
+        this.rememberPlaylistSession();
+        await this.activatePlaylist(result, { applyPersistence: false, restoreSession: true });
+        if (autoplay && result.tracks.length) await this.play();
+      } else {
+        await this.selectPlaylist(result.id!, { autoplay, restoreSession: false });
+      }
+    }
+    return result;
+  }
+
+  setYouTubeTarget(target: string | HTMLElement | null): void {
+    this.youtubeTarget = typeof target === 'string'
+      ? (typeof document !== 'undefined' ? document.querySelector<HTMLElement>(target) : null)
+      : target;
+    this.youtube?.setTarget(this.youtubeTarget);
+  }
+
+  getActiveSourceType(): 'audio' | 'youtube' | null {
+    return this.state.track ? getTrackSourceType(this.state.track) : null;
+  }
+
+  async selectPlaylist(id: string, options: PlaylistSelectionOptions = {}): Promise<boolean> {
+    this.assertAlive();
+    const next = this.playlistCollection.get(id);
+    if (!next) return false;
+    const previousPlaylistId = this.playlist?.id ?? this.playlistCollection.getActiveId();
+    if (previousPlaylistId === id && this.playlist?.id === id) return true;
+
+    if (this.playlist?.id) this.rememberPlaylistSession();
+    const continuePlayback = options.autoplay ?? this.state.status === 'playing';
+    this.pauseActiveBackend();
+    this.playlistCollection.select(id);
+    await this.activatePlaylist(next, { applyPersistence: false, restoreSession: options.restoreSession ?? true });
+    this.emitter.emit('activeplaylistchange', { playlist: next, previousPlaylistId });
+    if (continuePlayback && next.tracks.length) await this.play();
+    return true;
+  }
+
+  async createPlaylist(input: CreatePlaylistInput, options: { select?: boolean; autoplay?: boolean } = {}): Promise<PlaylistData> {
+    this.assertAlive();
+    if (!input || typeof input.title !== 'string' || !input.title.trim()) {
+      throw new TypeError('A playlist title is required.');
+    }
+    for (const track of input.tracks ?? []) this.validateTrack(track);
+    const playlist = this.playlistCollection.create({ ...input, title: input.title.trim(), tracks: [...(input.tracks ?? [])] });
+    this.emitter.emit('playlistcreated', { playlist });
+    if (options.select ?? true) await this.selectPlaylist(playlist.id!, { ...(options.autoplay !== undefined ? { autoplay: options.autoplay } : {}), restoreSession: false });
+    return playlist;
+  }
+
+  async addTrackToPlaylist(track: Track, playlistId = this.getActivePlaylistId()): Promise<boolean> {
+    this.assertAlive();
+    this.validateTrack(track);
+    if (!playlistId) return false;
+    const playlist = this.playlistCollection.get(playlistId);
+    if (!playlist) return false;
+    if (playlist.tracks.some((item) => item.id === track.id)) throw new TypeError(`Duplicate track id in playlist ${playlistId}: ${track.id}`);
+    const added = this.playlistCollection.addTrack(playlistId, track);
+    if (!added) return false;
+    if (playlistId === this.getActivePlaylistId()) {
+      this.queue.add(track);
+      if (!this.state.track) await this.load(track);
+      if (this.playlist) this.emitter.emit('playlistchange', { playlist: this.playlist });
+    }
+    return true;
+  }
+
+  async removePlaylist(id: string): Promise<boolean> {
+    this.assertAlive();
+    const wasPlaying = this.state.status === 'playing';
+    const currentId = this.playlistCollection.getActiveId();
+    if (currentId === id) this.rememberPlaylistSession();
+    const result = this.playlistCollection.remove(id);
+    if (!result.removed) return false;
+    this.playlistSessions.delete(id);
+    this.emitter.emit('playlistremoved', { playlist: result.removed });
+
+    if (!result.activeChanged) return true;
+    const next = this.playlistCollection.getActive();
+    if (!next) {
+      this.pauseActiveBackend();
+      this.playlist = null;
+      this.queue.clear();
+      this.setState({ status: 'idle', track: null, currentIndex: -1, currentTime: 0, duration: 0, buffered: 0 });
+      return true;
+    }
+
+    this.pauseActiveBackend();
+    await this.activatePlaylist(next, { applyPersistence: false, restoreSession: true });
+    this.emitter.emit('activeplaylistchange', { playlist: next, previousPlaylistId: id });
+    if (wasPlaying && next.tracks.length) await this.play();
+    return true;
   }
 
   async load(track: Track): Promise<void> {
     this.assertAlive();
     this.validateTrack(track);
     const token = ++this.loadToken;
-    const audio = this.ensureAudio();
+    this.pendingSeekTime = null;
+    const kind = getTrackSourceType(track);
     const index = this.queue.getTracks().findIndex((item) => item.id === track.id);
     if (index >= 0) this.queue.setCurrentIndex(index);
 
@@ -158,9 +341,30 @@ export class Player {
     });
     this.emitter.emit('loadstart', { track });
     this.emitter.emit('trackchange', { track, index: this.queue.getCurrentIndex() });
+    this.emitter.emit('sourcechange', { track, type: kind });
     this.mediaSession?.setTrack(track);
 
-    audio.src = track.src;
+    if (kind === 'youtube') {
+      this.playbackKind = 'youtube';
+      this.audio?.pause();
+      try {
+        const youtube = this.ensureYouTube();
+        await youtube.load(track);
+        youtube.setVolume(this.state.volume);
+        youtube.setMuted(this.state.muted);
+        youtube.setPlaybackRate(this.state.playbackRate);
+      } catch (cause) {
+        if (token !== this.loadToken) return;
+        this.fail({ code: 'SOURCE_ERROR', message: `Failed to load YouTube track: ${track.title}`, track, cause });
+      }
+      this.persist();
+      return;
+    }
+
+    this.playbackKind = 'audio';
+    this.youtube?.pause();
+    const audio = this.ensureAudio();
+    audio.src = track.source?.type === 'audio' && track.source.url ? track.source.url : track.src;
     audio.preload = this.config.preload ?? 'metadata';
     try {
       audio.load();
@@ -178,7 +382,23 @@ export class Player {
       if (!track) return;
       await this.load(track);
     }
+
+    if (this.playbackKind === 'youtube') {
+      try {
+        await this.ensureYouTube().play();
+      } catch (cause) {
+        this.fail({
+          code: 'SOURCE_ERROR',
+          message: cause instanceof Error ? cause.message : 'YouTube playback failed.',
+          ...(this.state.track ? { track: this.state.track } : {}),
+          cause
+        });
+      }
+      return;
+    }
+
     const audio = this.ensureAudio();
+    this.applyPendingSeek(audio, this.getDuration());
     try {
       await audio.play();
       if (audio.paused === false) this.setState({ status: 'playing' });
@@ -195,7 +415,8 @@ export class Player {
 
   pause(): void {
     if (this.destroyed) return;
-    this.audio?.pause();
+    if (this.playbackKind === 'youtube') this.youtube?.pause();
+    else this.audio?.pause();
     if (this.state.track && this.state.status !== 'ended') this.setState({ status: 'paused' });
     this.persist();
   }
@@ -207,8 +428,12 @@ export class Player {
 
   stop(): void {
     if (this.destroyed) return;
-    this.audio?.pause();
-    if (this.audio) this.audio.currentTime = 0;
+    this.pendingSeekTime = null;
+    if (this.playbackKind === 'youtube') this.youtube?.stop();
+    else {
+      this.audio?.pause();
+      if (this.audio) this.audio.currentTime = 0;
+    }
     this.setState({ status: this.state.track ? 'paused' : 'idle', currentTime: 0 });
     this.emitter.emit('stop', { track: this.state.track });
     this.persist();
@@ -249,8 +474,19 @@ export class Player {
     if (this.destroyed) return;
     const duration = this.getDuration();
     const target = clamp(Number.isFinite(seconds) ? seconds : 0, 0, duration > 0 ? duration : Number.MAX_SAFE_INTEGER);
+
+    if (this.playbackKind === 'youtube') {
+      this.youtube?.seek(target);
+      this.setState({ currentTime: target });
+      this.emitter.emit('seek', { currentTime: target, track: this.state.track });
+      this.emitter.emit('seeked', { currentTime: target, track: this.state.track });
+      this.persist();
+      return;
+    }
+
     const audio = this.ensureAudio();
-    try { audio.currentTime = target; } catch { return; }
+    this.pendingSeekTime = target;
+    this.applyPendingSeek(audio, duration);
     this.setState({ currentTime: target });
     this.emitter.emit('seek', { currentTime: target, track: this.state.track });
     this.persist();
@@ -262,16 +498,16 @@ export class Player {
 
   setVolume(volume: number): void {
     const next = clamp(volume, 0, 1);
-    const audio = this.ensureAudio();
-    audio.volume = next;
+    if (this.audio) this.audio.volume = next;
+    this.youtube?.setVolume(next);
     this.setState({ volume: next });
     this.emitter.emit('volumechange', { volume: next, muted: this.state.muted });
     this.persist();
   }
 
   setMuted(muted: boolean): void {
-    const audio = this.ensureAudio();
-    audio.muted = muted;
+    if (this.audio) this.audio.muted = muted;
+    this.youtube?.setMuted(muted);
     this.setState({ muted });
     this.emitter.emit('volumechange', { volume: this.state.volume, muted });
     this.persist();
@@ -282,8 +518,8 @@ export class Player {
 
   setPlaybackRate(rate: number): void {
     if (!Number.isFinite(rate) || rate <= 0) return;
-    const audio = this.ensureAudio();
-    audio.playbackRate = rate;
+    if (this.audio) this.audio.playbackRate = rate;
+    this.youtube?.setPlaybackRate(rate);
     this.setState({ playbackRate: rate });
     this.emitter.emit('ratechange', { playbackRate: rate });
   }
@@ -312,6 +548,8 @@ export class Player {
   getState(): PlayerState { return this.state; }
   getCurrentTrack(): Track | null { return this.state.track; }
   getPlaylist(): PlaylistData | null { return this.playlist; }
+  getPlaylists(): readonly PlaylistData[] { return this.playlistCollection.getAll(); }
+  getActivePlaylistId(): string | null { return this.playlistCollection.getActiveId(); }
   getQueue(): readonly Track[] { return this.queue.getTracks(); }
 
   destroy(): void {
@@ -326,12 +564,87 @@ export class Player {
       try { this.audio.load(); } catch { /* noop */ }
       this.audio = null;
     }
+    this.youtube?.destroy();
+    this.youtube = null;
+    this.youtubeTarget = null;
     if (this.keyboardHandler && typeof document !== 'undefined') document.removeEventListener('keydown', this.keyboardHandler);
     this.keyboardHandler = null;
     this.mediaSession?.destroy();
     this.mediaSession = null;
     this.emitter.emit('destroy', undefined);
     this.emitter.clear();
+  }
+
+  private ensureYouTube(): YouTubePlayback {
+    if (this.youtube) return this.youtube;
+    if (this.config.sources === false || this.config.sources?.youtube === false || this.config.sources?.youtube?.enabled === false) {
+      throw new Error('YouTube sources are disabled in PlayerConfig.sources.');
+    }
+    const sourceConfig = this.config.sources?.youtube || {};
+    this.youtube = new YouTubePlayback(sourceConfig, {
+      ready: (duration) => {
+        if (this.playbackKind !== 'youtube' || !this.state.track) return;
+        const shouldSignalReady = this.state.status === 'loading' || this.state.status === 'buffering';
+        const resolvedDuration = duration || this.state.track.duration || this.state.duration;
+        this.setState({ duration: resolvedDuration, ...(shouldSignalReady ? { status: 'ready' as const } : {}) });
+        if (shouldSignalReady) {
+          this.emitter.emit('loadedmetadata', { track: this.state.track, duration: resolvedDuration });
+          this.emitter.emit('canplay', { track: this.state.track });
+          this.emitter.emit('ready', { track: this.state.track });
+        }
+        this.emitter.emit('durationchange', { duration: resolvedDuration, track: this.state.track });
+      },
+      play: () => {
+        if (this.playbackKind !== 'youtube' || !this.state.track) return;
+        this.setState({ status: 'playing' });
+        this.mediaSession?.setPlaybackState('playing');
+        this.emitter.emit('play', { track: this.state.track });
+        this.emitter.emit('playing', { track: this.state.track });
+      },
+      pause: () => {
+        if (this.playbackKind !== 'youtube' || !this.state.track || this.state.status === 'ended') return;
+        this.setState({ status: 'paused' });
+        this.mediaSession?.setPlaybackState('paused');
+        this.emitter.emit('pause', { track: this.state.track });
+      },
+      buffering: () => {
+        if (this.playbackKind !== 'youtube' || !this.state.track) return;
+        this.setState({ status: 'buffering' });
+        this.emitter.emit('buffering', { track: this.state.track });
+      },
+      time: (currentTime, duration, buffered) => {
+        if (this.playbackKind !== 'youtube') return;
+        const resolvedDuration = duration || this.state.track?.duration || this.state.duration;
+        this.setState({ currentTime, duration: resolvedDuration, buffered });
+        this.mediaSession?.setPosition(currentTime, resolvedDuration, this.state.playbackRate);
+        this.emitter.emit('timeupdate', { currentTime, duration: resolvedDuration, track: this.state.track });
+        this.emitter.emit('progress', { buffered, duration: resolvedDuration, track: this.state.track });
+      },
+      ended: () => {
+        if (this.playbackKind === 'youtube') void this.handleEnded();
+      },
+      ratechange: (rate) => {
+        if (this.playbackKind !== 'youtube' || !Number.isFinite(rate) || rate <= 0) return;
+        this.setState({ playbackRate: rate });
+        this.emitter.emit('ratechange', { playbackRate: rate });
+      },
+      error: (code, message) => {
+        if (this.playbackKind !== 'youtube') return;
+        this.fail({
+          code: code === 'AUTOPLAY_BLOCKED' ? 'PLAYBACK_BLOCKED' : 'SOURCE_ERROR',
+          message,
+          ...(this.state.track ? { track: this.state.track } : {})
+        });
+        if (this.config.skipOnError && code !== 'AUTOPLAY_BLOCKED') void this.next();
+      }
+    });
+    this.youtube.setTarget(this.youtubeTarget ?? sourceConfig.target ?? null);
+    return this.youtube;
+  }
+
+  private pauseActiveBackend(): void {
+    if (this.playbackKind === 'youtube') this.youtube?.pause();
+    else this.audio?.pause();
   }
 
   private ensureAudio(): HTMLAudioElement {
@@ -349,21 +662,33 @@ export class Player {
 
   private bindAudio(audio: HTMLAudioElement): void {
     const listen = <K extends keyof HTMLMediaElementEventMap>(type: K, handler: (event: HTMLMediaElementEventMap[K]) => void) => {
-      audio.addEventListener(type, handler as EventListener);
-      this.audioCleanup.push(() => audio.removeEventListener(type, handler as EventListener));
+      const guarded = ((event: HTMLMediaElementEventMap[K]) => {
+        if (this.playbackKind !== 'audio') return;
+        handler(event);
+      }) as EventListener;
+      audio.addEventListener(type, guarded);
+      this.audioCleanup.push(() => audio.removeEventListener(type, guarded));
     };
 
     listen('loadedmetadata', () => {
       const duration = this.getDuration();
       this.setState({ duration, status: audio.readyState >= 2 ? 'ready' : this.state.status });
+      this.applyPendingSeek(audio, duration);
       if (this.state.track) this.emitter.emit('loadedmetadata', { track: this.state.track, duration });
       this.emitter.emit('durationchange', { duration, track: this.state.track });
     });
     listen('canplay', () => {
       if (!this.state.track) return;
+      this.applyPendingSeek(audio, this.getDuration());
       if (this.state.status === 'loading' || this.state.status === 'buffering') this.setState({ status: 'ready' });
       this.emitter.emit('canplay', { track: this.state.track });
       this.emitter.emit('ready', { track: this.state.track });
+    });
+    listen('loadeddata', () => {
+      this.applyPendingSeek(audio, this.getDuration());
+    });
+    listen('durationchange', () => {
+      this.applyPendingSeek(audio, this.getDuration());
     });
     listen('play', () => {
       if (!this.state.track) return;
@@ -390,6 +715,15 @@ export class Player {
     listen('timeupdate', () => {
       const currentTime = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
       const duration = this.getDuration();
+      if (this.pendingSeekTime != null && this.isSeekTargetReached(currentTime, this.pendingSeekTime)) {
+        this.pendingSeekTime = null;
+        this.persist();
+      }
+
+      // Never retry currentTime writes on the playback hot path. A remote
+      // source may not be seekable yet, and repeatedly forcing currentTime on
+      // every timeupdate can prevent normal playback from advancing. Pending
+      // seeks are retried only by readiness/progress events.
       this.setState({ currentTime, duration });
       this.mediaSession?.setPosition(currentTime, duration, this.state.playbackRate);
       this.emitter.emit('timeupdate', { currentTime, duration, track: this.state.track });
@@ -399,10 +733,19 @@ export class Player {
       let buffered = 0;
       if (audio.buffered.length) buffered = audio.buffered.end(audio.buffered.length - 1);
       this.setState({ buffered });
+      this.applyPendingSeek(audio, duration);
       this.emitter.emit('progress', { buffered, duration, track: this.state.track });
     });
     listen('seeking', () => this.emitter.emit('seeking', { currentTime: audio.currentTime, track: this.state.track }));
-    listen('seeked', () => this.emitter.emit('seeked', { currentTime: audio.currentTime, track: this.state.track }));
+    listen('seeked', () => {
+      const currentTime = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+      if (this.pendingSeekTime != null && this.isSeekTargetReached(currentTime, this.pendingSeekTime)) {
+        this.pendingSeekTime = null;
+        this.setState({ currentTime });
+        this.persist();
+      }
+      this.emitter.emit('seeked', { currentTime, track: this.state.track });
+    });
     listen('ended', () => { void this.handleEnded(); });
     listen('error', () => {
       const code = audio.error?.code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED ? 'UNSUPPORTED_FORMAT' : 'MEDIA_ERROR';
@@ -435,6 +778,63 @@ export class Player {
     if (!next) return;
     await this.load(next);
     await this.play();
+  }
+
+  private async resolvePlaylist(input: PlaylistData | string): Promise<PlaylistData | null> {
+    if (typeof input !== 'string') return input;
+    try {
+      const response = await fetch(input);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return await response.json() as PlaylistData;
+    } catch (cause) {
+      this.fail({ code: 'NETWORK_ERROR', message: `Failed to load playlist: ${input}`, cause });
+      return null;
+    }
+  }
+
+  private async activatePlaylist(
+    playlist: PlaylistData,
+    options: { applyPersistence: boolean; restoreSession: boolean }
+  ): Promise<void> {
+    this.playlist = playlist;
+    const session = options.restoreSession && playlist.id ? this.playlistSessions.get(playlist.id) : undefined;
+    let requestedTrackId = session?.trackId;
+    let requestedTime = session?.currentTime ?? 0;
+
+    const restore = options.applyPersistence ? this.pendingRestore : null;
+    if (options.applyPersistence) this.pendingRestore = null;
+    if (restore) {
+      if (typeof restore.volume === 'number') this.setVolume(restore.volume);
+      if (typeof restore.muted === 'boolean') this.setMuted(restore.muted);
+      if (typeof restore.shuffle === 'boolean') this.setShuffle(restore.shuffle);
+      if (restore.loop) this.setLoop(restore.loop);
+      if (restore.trackId) requestedTrackId = restore.trackId;
+      if (restore.currentTime && restore.currentTime > 0) requestedTime = restore.currentTime;
+    }
+
+    const initialIndex = requestedTrackId
+      ? Math.max(0, playlist.tracks.findIndex((track) => track.id === requestedTrackId))
+      : (playlist.tracks.length ? 0 : -1);
+    this.queue.setTracks(playlist.tracks, initialIndex);
+    this.emitter.emit('playlistchange', { playlist });
+
+    if (!playlist.tracks.length) {
+      this.setState({ status: 'idle', track: null, currentIndex: -1, currentTime: 0, duration: 0, buffered: 0 });
+      return;
+    }
+
+    const track = this.queue.current() ?? playlist.tracks[0]!;
+    await this.load(track);
+    if (requestedTime > 0) this.seek(requestedTime);
+  }
+
+  private rememberPlaylistSession(): void {
+    const id = this.playlist?.id;
+    if (!id) return;
+    this.playlistSessions.set(id, {
+      ...(this.state.track ? { trackId: this.state.track.id } : {}),
+      currentTime: this.state.currentTime
+    });
   }
 
   private installKeyboard(config: KeyboardConfig): void {
@@ -474,9 +874,54 @@ export class Player {
     }
   }
 
+  private applyPendingSeek(audio: HTMLAudioElement, duration: number): void {
+    if (this.pendingSeekTime == null) return;
+    const target = clamp(this.pendingSeekTime, 0, duration > 0 ? duration : Number.MAX_SAFE_INTEGER);
+
+    // If the browser exposes seekable ranges, only assign currentTime once the
+    // requested point is actually inside one of them. This avoids fighting
+    // playback on progressive/non-range responses. Some browsers briefly
+    // expose no ranges after metadata; in that case a single optimistic write
+    // is still safe and later progress/canplay events can retry.
+    if (audio.seekable.length > 0 && !this.isTimeSeekable(audio, target)) return;
+    if (audio.readyState === 0 && !(duration > 0)) return;
+
+    try {
+      audio.currentTime = target;
+      const actual = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+      if (this.isSeekTargetReached(actual, target)) {
+        this.pendingSeekTime = null;
+        this.setState({ currentTime: actual });
+        this.persist();
+      }
+    } catch {
+      // Keep it pending. Readiness/progress events will retry without blocking
+      // the normal playback timeupdate path.
+    }
+  }
+
+  private isTimeSeekable(audio: HTMLAudioElement, target: number): boolean {
+    const epsilon = 0.35;
+    for (let index = 0; index < audio.seekable.length; index += 1) {
+      const start = audio.seekable.start(index);
+      const end = audio.seekable.end(index);
+      if (target >= start - epsilon && target <= end + epsilon) return true;
+    }
+    return false;
+  }
+
+  private isSeekTargetReached(actual: number, target: number): boolean {
+    return Math.abs(actual - target) <= 0.35;
+  }
+
   private getDuration(): number {
-    const value = this.audio?.duration;
-    if (typeof value === 'number' && Number.isFinite(value) && value >= 0) return value;
+    if (this.playbackKind === 'youtube') {
+      const value = this.youtube?.getDuration();
+      if (typeof value === 'number' && Number.isFinite(value) && value > 0) return value;
+    } else {
+      const value = this.audio?.duration;
+      if (typeof value === 'number' && Number.isFinite(value) && value >= 0) return value;
+    }
     const metadataDuration = this.state.track?.duration;
     return typeof metadataDuration === 'number' && Number.isFinite(metadataDuration) ? metadataDuration : this.state.duration;
   }

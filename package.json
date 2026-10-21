@@ -1,7 +1,7 @@
 {
   "name": "neirox",
-  "version": "0.1.0",
-  "description": "neiroX \u2014 framework-agnostic, zero-runtime-dependency TypeScript music player with dynamic UI and optional no-build embeds.",
+  "version": "0.3.0",
+  "description": "neiroX — framework-agnostic TypeScript media player with multiple playlists, direct audio, YouTube playback, RSS/podcast feeds, dynamic UI, and copy-paste embeds.",
   "license": "MIT",
   "type": "module",
   "main": "./dist/cjs/index.js",
@@ -10,6 +10,7 @@
   "files": [
     "dist",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "sideEffects": [
@@ -40,27 +41,57 @@
       "import": "./dist/esm/embed/index.js",
       "require": "./dist/cjs/embed/index.js"
     },
-    "./embed.js": "./dist/neirox.embed.js"
+    "./embed.js": "./dist/neirox.embed.js",
+    "./sources": {
+      "types": "./dist/types/sources/index.d.ts",
+      "import": "./dist/esm/sources/index.js",
+      "require": "./dist/cjs/sources/index.js"
+    }
   },
   "scripts": {
     "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
-    "build": "npm run clean && tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json && node scripts/postbuild.mjs && npm run build:embed",
-    "test": "vitest run",
+    "build": "npm run clean && tsc -p tsconfig.esm.json && npm run build:cjs && node scripts/postbuild.mjs && npm run build:embed",
+    "test": "npm run verify:source && vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
-    "check": "npm run typecheck && npm test && npm run build && npm run size",
+    "check": "npm run typecheck && npm test && npm run build && npm run size && node scripts/smoke.mjs && npm run verify:package",
     "size": "node scripts/size-report.mjs",
     "dev:demo": "vite demo",
     "smoke": "npm run build && node scripts/smoke.mjs",
-    "build:embed": "node scripts/build-embed.mjs"
+    "build:embed": "node scripts/build-embed.mjs",
+    "release:check": "npm run check && npm pack --dry-run --ignore-scripts",
+    "prepublishOnly": "npm run release:check",
+    "verify:package": "node scripts/verify-package.mjs",
+    "build:cjs": "node scripts/build-cjs.mjs",
+    "verify:source": "node scripts/verify-source.mjs"
   },
   "devDependencies": {
-    "happy-dom": "^20.11.1",
-    "typescript": "^5.9.2",
-    "vite": "^7.1.2",
-    "vitest": "^4.1.10"
+    "esbuild": "0.28.2",
+    "happy-dom": "20.11.1",
+    "typescript": "5.9.2",
+    "vite": "7.3.7",
+    "vitest": "4.1.10"
   },
   "engines": {
     "node": ">=20"
+  },
+  "dependencies": {
+    "@blcklab/sumijs": "0.1.17"
+  },
+  "keywords": [
+    "music-player",
+    "audio-player",
+    "typescript",
+    "web-component",
+    "playlist",
+    "framework-agnostic",
+    "html-audio",
+    "ascii-art",
+    "youtube-player",
+    "rss",
+    "podcast"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }

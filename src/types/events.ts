@@ -19,7 +19,12 @@ export interface PlayerEventMap {
   seeking: { currentTime: number; track: Track | null };
   seeked: { currentTime: number; track: Track | null };
   trackchange: { track: Track; index: number };
+  sourcechange: { track: Track; type: 'audio' | 'youtube' };
   playlistchange: { playlist: PlaylistData };
+  playlistschange: { playlists: readonly PlaylistData[]; activePlaylistId: string | null };
+  activeplaylistchange: { playlist: PlaylistData; previousPlaylistId: string | null };
+  playlistcreated: { playlist: PlaylistData };
+  playlistremoved: { playlist: PlaylistData };
   queuechange: { tracks: readonly Track[] };
   volumechange: { volume: number; muted: boolean };
   ratechange: { playbackRate: number };

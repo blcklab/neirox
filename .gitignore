@@ -59,3 +59,13 @@ $RECYCLE.BIN/
 *.swp
 *.swo
 *~
+
+# TypeScript source tree is authoritative; emitted artifacts belong in dist/
+src/**/*.js
+src/**/*.js.map
+src/**/*.d.ts
+src/**/*.d.ts.map
+demo/main.js
+
+# Maintainer-only project notes
+.internal/

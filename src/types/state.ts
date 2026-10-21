@@ -18,7 +18,8 @@ export type PlayerErrorCode =
   | 'MEDIA_ERROR'
   | 'UNSUPPORTED_FORMAT'
   | 'PLAYBACK_BLOCKED'
-  | 'INVALID_TRACK';
+  | 'INVALID_TRACK'
+  | 'SOURCE_ERROR';
 
 export interface PlayerError {
   code: PlayerErrorCode;

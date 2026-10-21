@@ -1,6 +1,6 @@
 import { createPlayer, type DynamicPlayer } from '../create-player.js';
 import type { PlayerConfig } from '../types/index.js';
-import { configFromElement, parseEmbeddedConfig } from './config.js';
+import { configFromElement } from './config.js';
 import { defineNeiroXPlayer, NEIROX_PLAYER_TAG, type NeiroXPlayerElement } from './custom-element.js';
 
 interface AutoMountedRecord {
@@ -25,7 +25,7 @@ function customElementCandidates(root: ParentNode): NeiroXPlayerElement[] {
 function mountJsonScript(script: HTMLScriptElement): AutoMountedRecord | null {
   const text = script.textContent?.trim() ?? '';
   if (!text) return null;
-  const config = parseEmbeddedConfig(text);
+  const config = configFromElement(script, text);
   const position = config.ui === false ? 'inline' : (config.ui?.position ?? 'inline');
   let host: HTMLElement | null = null;
   let target = config.target;
