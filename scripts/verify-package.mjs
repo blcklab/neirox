@@ -3,6 +3,13 @@ import { existsSync, readFileSync } from 'node:fs';
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const required = new Set();
 
+const expectedRepositoryUrl = 'https://github.com/blcklab/neirox';
+const repositoryUrl = typeof pkg.repository === 'string' ? pkg.repository : pkg.repository?.url;
+if (repositoryUrl !== expectedRepositoryUrl) {
+  console.error(`Package verification failed. repository.url must be ${expectedRepositoryUrl}; received ${String(repositoryUrl ?? '')}`);
+  process.exit(1);
+}
+
 const publishedEntries = Array.isArray(pkg.files) ? pkg.files : [];
 const forbiddenPublishedEntries = ['docs', '.internal', '.github', 'src', 'test', 'demo'];
 for (const entry of publishedEntries) {
@@ -63,4 +70,5 @@ if (typeof pkg.version !== 'string' || !semverLike.test(pkg.version)) {
 }
 
 console.log(`Package exports verified: ${required.size} declared files/targets`);
+console.log(`Package repository verified: ${expectedRepositoryUrl}`);
 console.log(`Package version verified: ${pkg.version}`);
