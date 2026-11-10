@@ -11,4 +11,4 @@ For everything else:
 - [Web Component and embeds](embeds.md) — use neiroX without a build step
 - [API reference](api.md) — the main public methods and entry points
 
-These pages describe the public `0.4.0-rc.7` API. Maintainer notes and internal architecture are kept separately in `.internal/`.
+These pages describe the public `0.4.0` API. Maintainer notes and internal architecture are kept separately in `.internal/`.

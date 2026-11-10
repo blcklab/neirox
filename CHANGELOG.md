@@ -1,66 +1,16 @@
 # Changelog
 
-## 0.4.0-rc.7
+## 0.4.0
 
-- Added `levels`, a fourth visualizer mode with slim upward bars anchored to a bottom baseline.
-- Kept the existing mirrored `spectrum` unchanged; `levels` has its own denser geometry, broader frequency coverage, response curve, and compact-mode sensitivity.
-- Added `levels` to the TypeScript API, Web Component attribute parsing, runtime visualizer switching, demo controls, README, and end-user docs.
-- Added regression coverage for the levels geometry and public configuration surface.
-- No new runtime dependency.
-
-
-## 0.4.0-rc.6
-
-- Fixed native-audio visualizer analysis after Next/Previous and playlist track changes when the player reuses the same `<audio>` element.
-- Rebuilds `captureStream()` analysis when the media `src` changes or the captured audio track ends instead of reusing a stale stream.
-- Releases native analysis while YouTube playback is active so switching back to audio always starts with a fresh analyzer.
-- Added regression coverage for the exact same-element/source-swap lifecycle that caused the demo visualizer to stop moving after Next.
-- No visual design, sensitivity, spectrum geometry, or public API changes from rc.5.
-
-## 0.4.0-rc.5
-
-- Increased mini-mode visualizer sensitivity so line motion remains clearly readable at the 18px visualizer height.
-- Added a smaller mini-specific spectrum boost and faster attack without changing card/full/playlist response.
-- Tightened mini-mode vertical spacing around the visualizer and reduced excess lower breathing room.
-- Kept the public visualizer configuration API unchanged.
-
-## 0.4.0-rc.4
-
-- Tightened spectrum capsule spacing to better match the reference while preserving negative space.
-- Lowered the spectrum resting/minimum capsule height so quiet passages settle more naturally.
-- Softened spectrum release so bars decay more fluidly after peaks.
-- Kept line and pulse renderers unchanged.
-
-
-## 0.4.0-rc.3
-
-- Redesigned `spectrum` around the supplied visual references: centered rounded capsule bars instead of generic full-width analyzer sticks.
-- Kept the spectrum field intentionally sparse and centered, with responsive bar count/spacing and a capped vertical envelope for a more composed silhouette.
-- Added log-grouped frequency bands with peak blending, neighbor smoothing, and fast-attack/slower-release motion so adjacent bars move cohesively without looking static.
-- Reworked the resting spectrum into the same capsule language so paused/idle states no longer fall back to thin line ticks.
-- Left `line` and `pulse` behavior unchanged.
-- Added regression coverage for spectrum geometry and attack/release behavior.
-
-## 0.4.0-rc.2
-
-- Tuned the visualizer response against a real dynamic music sample instead of synthetic/static assumptions.
-- Added soft nonlinear waveform gain so quiet and medium passages remain visibly expressive without clipping loud sections.
-- Spectrum bars now average frequency ranges and use perceptual energy shaping instead of sampling a single FFT bin.
-- Pulse mode now uses shaped low-frequency energy for a clearer but still restrained response.
-- Increased analyzer FFT resolution from 256 to 1024 and reduced default spectral smoothing for a more stable but responsive waveform and spectrum.
-- Tuned the local demo with a user-supplied dynamic music sample and a slightly more responsive showcase configuration.
-- Added regression coverage for the response curves.
-
-## 0.4.0-rc.1
-
-- Added an opt-in minimalist canvas visualizer with `line`, `spectrum`, and `pulse` renderers.
-- Added real audio analysis for native audio/RSS playback when `HTMLMediaElement.captureStream()` is available, without rerouting or interrupting playback.
-- Added an explicitly non-audio-reactive `ambient` fallback for YouTube playback, with an option to disable it.
-- Added runtime `PlayerUI` controls for enabling, switching, and disabling the visualizer.
-- Added `<neirox-player visualizer="…">` support and JSON configuration support.
-- Added HiDPI canvas sizing, reduced-motion handling, visibility-aware animation, and cleanup of audio/animation resources.
-- Added visualizer docs, demo controls, and regression coverage.
-- No new runtime dependency.
+- Added an optional minimalist canvas visualizer with four modes: `line`, mirrored `spectrum`, upward `levels`, and `pulse`.
+- Added real audio analysis for native audio and RSS playback when `HTMLMediaElement.captureStream()` is available, without rerouting or interrupting playback.
+- Added a clearly non-audio-reactive ambient fallback for YouTube, with an option to disable it.
+- Added runtime visualizer controls, Web Component support, JSON configuration, demo controls, and end-user documentation.
+- Tuned line response against real music, redesigned spectrum with centered rounded capsules, and added compact-mode sensitivity so mini/bar layouts remain visibly responsive.
+- Added `levels`, a bottom-anchored upward-bar analyzer with its own geometry, frequency grouping, response curve, and compact-mode tuning.
+- Fixed analyzer lifecycle across Next/Previous, playlist changes, and audio → YouTube → audio transitions when neiroX reuses the same `<audio>` element.
+- Added HiDPI canvas sizing, reduced-motion handling, visibility-aware animation, cleanup, and regression coverage.
+- Added no new runtime dependency.
 
 ## 0.3.0
 

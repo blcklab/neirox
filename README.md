@@ -111,7 +111,7 @@ const player = createPlayer({
 ## No-build embed
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/neirox@0.4.0-rc.7/dist/neirox.embed.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/neirox@0.4.0/dist/neirox.embed.js"></script>
 
 <neirox-player
   src="/playlist.json"
