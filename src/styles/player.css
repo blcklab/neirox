@@ -79,6 +79,11 @@
   --player-progress-thumb: var(--player-text);
   --player-progress-thumb-size: 13px;
   --player-progress-thumb-shadow: 0 1px 5px rgba(0, 0, 0, .18);
+  /* Visualizer */
+  --player-visualizer-color: var(--player-accent);
+  --player-visualizer-opacity: .62;
+  --player-visualizer-line-width: 1.25px;
+  --player-visualizer-height: 28px;
 
   /* Volume */
   --player-volume-track: var(--player-surface-strong);
@@ -747,10 +752,10 @@
 /* Modes control layout only; features control what is shown. */
 .nx-player[data-mode="mini"] { width: min(390px, 100%); }
 .nx-player[data-mode="mini"] .nx-main {
-  min-height: 72px;
+  min-height: 68px;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 10px;
-  padding: 10px 11px;
+  gap: 8px;
+  padding: 9px 11px 7px;
 }
 .nx-player[data-mode="mini"] .nx-artwork { width: var(--player-mini-artwork-size); height: var(--player-mini-artwork-size); }
 .nx-player[data-mode="mini"] .nx-controls {
@@ -935,6 +940,26 @@
 .nx-player[data-minimized="true"] .nx-drag-handle { width: 34px; height: 8px; }
 .nx-player[data-minimized="true"] .nx-drag-handle::before { width: 22px; height: 3px; }
 
+/* Minimal visualizer. The canvas follows the active accent and stays visually secondary. */
+.nx-visualizer {
+  width: auto;
+  height: var(--player-visualizer-height);
+  margin: 0 14px 10px;
+  overflow: hidden;
+  opacity: var(--player-visualizer-opacity);
+  pointer-events: none;
+}
+.nx-visualizer[hidden] { display: none !important; }
+.nx-visualizer-canvas { display: block; width: 100%; height: 100%; }
+.nx-visualizer[data-visualizer-state="unavailable"] { opacity: .28; }
+.nx-player[data-mode="minimal"] .nx-visualizer { --player-visualizer-height: 14px; margin: 0 10px 6px; }
+.nx-player[data-mode="mini"] .nx-visualizer { --player-visualizer-height: 18px; margin: -1px 12px 5px; }
+.nx-player[data-mode="bar"] .nx-visualizer { --player-visualizer-height: 20px; }
+.nx-player[data-mode="compact"] .nx-visualizer { --player-visualizer-height: 24px; }
+.nx-player[data-mode="card"] .nx-visualizer { --player-visualizer-height: 40px; }
+.nx-player[data-mode="full"] .nx-visualizer,
+.nx-player[data-mode="playlist"] .nx-visualizer { --player-visualizer-height: 48px; }
+.nx-player[data-minimized="true"] .nx-visualizer { display: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .nx-player *,
   .nx-player *::before,

@@ -10,6 +10,19 @@ export type PlayerResizeHandle = 'n' | 's' | 'e' | 'w' | 'nw' | 'ne' | 'sw' | 's
 export type PlayerTitleStyle = 'sumi' | 'plain';
 export type PlayerSumiTitleEffect = 'none' | 'accent' | 'gradient' | 'glow';
 export type PlayerSumiTitleLayout = 'full' | 'fitted' | 'smushed';
+export type PlayerVisualizerType = 'line' | 'spectrum' | 'levels' | 'pulse';
+export type PlayerVisualizerYouTubeFallback = 'ambient' | 'none';
+export interface PlayerVisualizerConfig {
+  enabled?: boolean;
+  type?: PlayerVisualizerType;
+  /** Visual response strength from 0 to 1. Defaults to 0.68. */
+  intensity?: number;
+  /** Analyzer smoothing from 0 to 1. Defaults to 0.72. */
+  smoothing?: number;
+  /** YouTube has no decoded sample access; use ambient state motion or hide the visualizer. */
+  youtubeFallback?: PlayerVisualizerYouTubeFallback;
+}
+export type PlayerVisualizerInput = boolean | PlayerVisualizerType | PlayerVisualizerConfig;
 
 export interface PlayerSumiGradientConfig {
   /** CSS color used at the start of the title gradient. Defaults to the active track/player accent. */
@@ -77,6 +90,8 @@ export interface PlayerUIConfig {
   artwork?: boolean | { fallback?: string };
   playlist?: boolean | PlayerUIPlaylistConfig;
   theme?: 'light' | 'dark' | 'auto';
+  /** Optional minimalist canvas visualizer. Disabled by default. */
+  visualizer?: PlayerVisualizerInput;
   /** Track-title rendering style. Defaults to 'sumi'. */
   titleStyle?: PlayerTitleStyle;
   /** SumiJS title rendering/effect options used when titleStyle is 'sumi'. */

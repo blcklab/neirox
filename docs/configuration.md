@@ -59,6 +59,24 @@ ui: {
 }
 ```
 
+## Visualizer
+
+Use `true`, one of `line`, `spectrum`, `levels`, or `pulse`, or a full config object:
+
+```ts
+ui: {
+  visualizer: {
+    enabled: true,
+    type: 'line',
+    intensity: 0.68,
+    smoothing: 0.72,
+    youtubeFallback: 'ambient'
+  }
+}
+```
+
+Use `visualizer: true` for the default `line` renderer. Direct audio and RSS tracks can use real analyzer data when the browser exposes it. YouTube uses the configured ambient fallback because the iframe API does not expose decoded audio samples.
+
 ## Minimize
 
 Minimize is opt-in:

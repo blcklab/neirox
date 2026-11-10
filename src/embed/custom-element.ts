@@ -1,5 +1,5 @@
 import { createPlayer, type DynamicPlayer } from '../create-player.js';
-import type { PlayerPosition, PlayerSumiTitleEffect, PlayerSumiTitleLayout, PlayerUIMode } from '../types/index.js';
+import type { PlayerPosition, PlayerSumiTitleEffect, PlayerSumiTitleLayout, PlayerUIMode, PlayerVisualizerType } from '../types/index.js';
 import { configFromElement, parseBooleanAttribute } from './config.js';
 
 export const NEIROX_PLAYER_TAG = 'neirox-player';
@@ -19,7 +19,7 @@ export function defineNeiroXPlayer(tagName = NEIROX_PLAYER_TAG): void {
     private mountTimer: ReturnType<typeof setTimeout> | null = null;
 
     static get observedAttributes(): string[] {
-      return ['src', 'playlists-src', 'rss-src', 'mode', 'position', 'theme', 'title-style', 'sumi-effect', 'sumi-layout', 'sumi-gradient-from', 'sumi-gradient-to', 'sumi-gradient-angle', 'draggable', 'resizable', 'minimizable'];
+      return ['src', 'playlists-src', 'rss-src', 'mode', 'position', 'theme', 'title-style', 'sumi-effect', 'sumi-layout', 'sumi-gradient-from', 'sumi-gradient-to', 'sumi-gradient-angle', 'draggable', 'resizable', 'minimizable', 'visualizer'];
     }
 
     constructor() {
@@ -54,6 +54,12 @@ export function defineNeiroXPlayer(tagName = NEIROX_PLAYER_TAG): void {
       else if (name === 'draggable') this.instance.ui?.setDraggable(parseBooleanAttribute(newValue) ?? false);
       else if (name === 'resizable') this.instance.ui?.setResizable(parseBooleanAttribute(newValue) ?? false);
       else if (name === 'minimizable') this.instance.ui?.setMinimizable(parseBooleanAttribute(newValue) ?? false);
+      else if (name === 'visualizer') {
+        const normalized = newValue?.trim().toLowerCase() ?? '';
+        if (newValue == null || ['false', '0', 'no', 'off', 'none'].includes(normalized)) this.instance.ui?.setVisualizer(false);
+        else if (['line', 'spectrum', 'levels', 'pulse'].includes(normalized)) this.instance.ui?.setVisualizer(normalized as PlayerVisualizerType);
+        else this.instance.ui?.setVisualizer(parseBooleanAttribute(newValue) ?? true);
+      }
       else if (name === 'rss-src' && newValue) void this.instance.loadRss(newValue);
       else if (name === 'playlists-src' && newValue && !this.hasAttribute('rss-src')) void this.instance.loadPlaylists(newValue);
       else if (name === 'src' && newValue && !this.hasAttribute('playlists-src') && !this.hasAttribute('rss-src')) void this.instance.loadPlaylist(newValue);

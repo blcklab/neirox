@@ -1,7 +1,7 @@
 {
   "name": "neirox",
-  "version": "0.3.0",
-  "description": "neiroX — framework-agnostic TypeScript media player with multiple playlists, direct audio, YouTube playback, RSS/podcast feeds, dynamic UI, and copy-paste embeds.",
+  "version": "0.4.0-rc.7",
+  "description": "neiroX — framework-agnostic TypeScript media player with multiple playlists, direct audio, YouTube playback, RSS/podcast feeds, and an optional minimalist audio visualizer.",
   "repository": {
     "type": "git",
     "url": "https://github.com/blcklab/neirox"
@@ -85,6 +85,8 @@
   "keywords": [
     "music-player",
     "audio-player",
+    "audio-visualizer",
+    "web-audio",
     "typescript",
     "web-component",
     "playlist",

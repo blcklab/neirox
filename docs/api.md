@@ -76,6 +76,19 @@ player.setYouTubeTarget(target);
 player.destroy();
 ```
 
+## Common `PlayerUI` methods
+
+```ts
+player.ui?.setTheme('dark');
+player.ui?.minimize();
+player.ui?.restore();
+player.ui?.setVisualizer('line');
+player.ui?.setVisualizer('levels');
+player.ui?.setVisualizer(false);
+player.ui?.isVisualizerEnabled();
+player.ui?.getVisualizerType();
+```
+
 ## Subscribe to state
 
 ```ts

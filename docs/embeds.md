@@ -3,7 +3,7 @@
 Use the standalone browser bundle when you do not want a build step.
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/neirox@0.3.0/dist/neirox.embed.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/neirox@0.4.0-rc.7/dist/neirox.embed.js"></script>
 ```
 
 ## Load a playlist file
@@ -14,6 +14,7 @@ Use the standalone browser bundle when you do not want a build step.
   mode="bar"
   position="bottom"
   theme="dark"
+  visualizer="line"
   minimizable>
 </neirox-player>
 ```
@@ -36,6 +37,10 @@ Use the standalone browser bundle when you do not want a build step.
   mode="playlist">
 </neirox-player>
 ```
+
+The `visualizer` attribute accepts `line`, `spectrum`, `levels`, `pulse`, or a false-like value such as `off`.
+
+Changing supported presentation attributes updates the existing player instance rather than recreating playback.
 
 ## Inline JSON configuration
 
@@ -74,6 +79,7 @@ rss-src
 mode
 position
 theme
+visualizer
 title-style
 sumi-effect
 sumi-layout

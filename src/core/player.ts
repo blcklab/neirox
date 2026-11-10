@@ -551,6 +551,8 @@ export class Player {
   getPlaylists(): readonly PlaylistData[] { return this.playlistCollection.getAll(); }
   getActivePlaylistId(): string | null { return this.playlistCollection.getActiveId(); }
   getQueue(): readonly Track[] { return this.queue.getTracks(); }
+  /** Native audio element for browser integrations. YouTube playback does not use it. */
+  getAudioElement(): HTMLAudioElement | null { return this.audio; }
 
   destroy(): void {
     if (this.destroyed) return;

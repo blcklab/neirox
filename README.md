@@ -64,6 +64,18 @@ await player.loadRss('https://example.com/podcast/feed.xml');
 
 Browser RSS requests still depend on the feed server's CORS policy. A proxy or custom fetcher can be configured when needed.
 
+## Visualizer
+
+Enable the visualizer when you want a quiet audio-reactive layer without changing the player architecture:
+
+```ts
+ui: {
+  visualizer: 'line' // 'line' | 'spectrum' | 'levels' | 'pulse'
+}
+```
+
+Direct audio and RSS tracks use real samples when the browser exposes them. YouTube uses an explicitly non-reactive ambient fallback instead of fake frequency data.
+
 ## Multiple playlists
 
 ```ts
@@ -99,12 +111,13 @@ const player = createPlayer({
 ## No-build embed
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/neirox@0.3.0/dist/neirox.embed.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/neirox@0.4.0-rc.7/dist/neirox.embed.js"></script>
 
 <neirox-player
   src="/playlist.json"
   mode="bar"
   theme="dark"
+  visualizer="line"
   minimizable>
 </neirox-player>
 ```
@@ -114,6 +127,7 @@ const player = createPlayer({
 - [Getting started](docs/getting-started.md)
 - [Playlists](docs/playlists.md)
 - [Audio, YouTube, and RSS](docs/sources.md)
+- [Visualizer](docs/visualizer.md)
 - [Configuration](docs/configuration.md)
 - [Web Component and embeds](docs/embeds.md)
 - [API reference](docs/api.md)

@@ -11,6 +11,9 @@ header > p:last-child { font-size: 18px; opacity: .66; }
 .group span { width: 74px; opacity: .56; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
 .panel button { border: 1px solid color-mix(in srgb, CanvasText 12%, transparent); background: color-mix(in srgb, CanvasText 5%, transparent); color: inherit; border-radius: 999px; padding: 8px 12px; cursor: pointer; }
 .panel button.is-active { border-color: color-mix(in srgb, CanvasText 36%, transparent); background: color-mix(in srgb, CanvasText 13%, transparent); }
+.visualizer-status { margin-left: 4px; font-size: 11px; letter-spacing: .04em; opacity: .62; }
+.visualizer-status[data-state="live"] { opacity: .9; }
+.visualizer-status[data-state="unavailable"] { opacity: .5; }
 .stage { min-height: 500px; display: grid; place-items: center; border: 1px dashed color-mix(in srgb, CanvasText 16%, transparent); border-radius: 24px; padding: 28px; }
 #music-player { width: 100%; display: grid; place-items: center; }
 

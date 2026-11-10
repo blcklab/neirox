@@ -1,4 +1,4 @@
-import type { PlayerConfig, PlayerPosition, PlayerSumiTitleEffect, PlayerSumiTitleLayout, PlayerTitleStyle, PlayerUIMode, PlaylistData } from '../types/index.js';
+import type { PlayerConfig, PlayerPosition, PlayerSumiTitleEffect, PlayerSumiTitleLayout, PlayerTitleStyle, PlayerUIMode, PlayerVisualizerType, PlaylistData } from '../types/index.js';
 
 const UI_MODES = new Set<PlayerUIMode>(['minimal', 'mini', 'bar', 'compact', 'card', 'full', 'playlist']);
 const POSITIONS = new Set<PlayerPosition>(['inline', 'top', 'bottom', 'top-left', 'top-right', 'bottom-left', 'bottom-right', 'free']);
@@ -6,6 +6,7 @@ const THEMES = new Set(['light', 'dark', 'auto'] as const);
 const TITLE_STYLES = new Set<PlayerTitleStyle>(['sumi', 'plain']);
 const SUMI_EFFECTS = new Set<PlayerSumiTitleEffect>(['none', 'accent', 'gradient', 'glow']);
 const SUMI_LAYOUTS = new Set<PlayerSumiTitleLayout>(['full', 'fitted', 'smushed']);
+const VISUALIZER_TYPES = new Set<PlayerVisualizerType>(['line', 'spectrum', 'levels', 'pulse']);
 
 export function parseBooleanAttribute(value: string | null): boolean | undefined {
   if (value == null) return undefined;
@@ -60,6 +61,7 @@ export function configFromElement(element: HTMLElement, embeddedSource?: string)
   const minimizableRaw = element.getAttribute('minimizable') ?? element.dataset.minimizable;
   const draggableRaw = element.getAttribute('draggable') ?? element.dataset.draggable;
   const resizableRaw = element.getAttribute('resizable') ?? element.dataset.resizable;
+  const visualizerRaw = element.getAttribute('visualizer') ?? element.dataset.visualizer;
 
   const uiBase = config.ui === false ? {} : (config.ui ?? {});
   const ui = { ...uiBase };
@@ -87,6 +89,12 @@ export function configFromElement(element: HTMLElement, embeddedSource?: string)
   if (minimizableRaw != null) ui.minimizable = parseBooleanAttribute(minimizableRaw) ?? false;
   if (draggableRaw != null) ui.draggable = parseBooleanAttribute(draggableRaw) ?? false;
   if (resizableRaw != null) ui.resizable = parseBooleanAttribute(resizableRaw) ?? false;
+  if (visualizerRaw != null) {
+    const normalized = visualizerRaw.trim().toLowerCase();
+    if (['false', '0', 'no', 'off', 'none'].includes(normalized)) ui.visualizer = false;
+    else if (VISUALIZER_TYPES.has(normalized as PlayerVisualizerType)) ui.visualizer = { enabled: true, type: normalized as PlayerVisualizerType };
+    else ui.visualizer = parseBooleanAttribute(visualizerRaw) ?? true;
+  }
 
   return {
     ...config,

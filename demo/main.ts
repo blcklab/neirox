@@ -91,6 +91,7 @@ const player = createPlayer({
     minimizable: true,
     expandedMode: 'full',
     theme: 'auto',
+    visualizer: { enabled: true, type: 'line', intensity: 0.78, smoothing: 0.72, youtubeFallback: 'ambient' },
     titleStyle: 'sumi',
     sumi: {
       layout: 'full',
@@ -115,6 +116,34 @@ const markActive = (selector: string, value: string): void => {
 markActive('[data-mode]', player.ui?.getMode() ?? 'bar');
 markActive('[data-position]', player.ui?.getPosition() ?? 'inline');
 markActive('[data-theme]', player.ui?.getTheme() ?? 'auto');
+const markVisualizer = (): void => {
+  const enabled = player.ui?.isVisualizerEnabled() ?? false;
+  const type = player.ui?.getVisualizerType() ?? 'line';
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-visualizer]')) {
+    const value = button.dataset.visualizer ?? '';
+    const active = enabled ? value === type : value === 'off';
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-pressed', String(active));
+  }
+};
+markVisualizer();
+
+const visualizerStatus = document.querySelector<HTMLOutputElement>('#visualizer-status');
+const visualizerSurface = document.querySelector<HTMLElement>('.nx-visualizer');
+const syncVisualizerStatus = (): void => {
+  if (!visualizerStatus) return;
+  const state = visualizerSurface?.dataset.visualizerState ?? 'missing';
+  visualizerStatus.textContent = `Analyzer: ${state}`;
+  visualizerStatus.dataset.state = state;
+};
+syncVisualizerStatus();
+if (visualizerSurface && typeof MutationObserver !== 'undefined') {
+  new MutationObserver(syncVisualizerStatus).observe(visualizerSurface, {
+    attributes: true,
+    attributeFilter: ['data-visualizer-state', 'hidden']
+  });
+}
+
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-title-style]')) {
   button.classList.toggle('is-active', button.dataset.titleStyle === player.ui?.getTitleStyle());
   button.setAttribute('aria-pressed', String(button.classList.contains('is-active')));
@@ -150,6 +179,16 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-theme]'
     const value = button.dataset.theme as 'auto' | 'light' | 'dark';
     player.ui?.setTheme(value);
     markActive('[data-theme]', value);
+  });
+}
+
+
+for (const button of document.querySelectorAll<HTMLButtonElement>('[data-visualizer]')) {
+  button.addEventListener('click', () => {
+    const value = button.dataset.visualizer ?? 'line';
+    if (value === 'off') player.ui?.setVisualizer(false);
+    else player.ui?.setVisualizer(value as 'line' | 'spectrum' | 'levels' | 'pulse');
+    markVisualizer();
   });
 }
 

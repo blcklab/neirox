@@ -9,9 +9,9 @@
 <body>
   <main class="demo-shell">
     <header>
-      <p class="eyebrow">neirox / v0.3.0</p>
+      <p class="eyebrow">neirox / v0.4.0-rc.7</p>
       <h1>One engine. Any layout.</h1>
-      <p>Play direct audio, switch playlists, import RSS podcasts, and use official YouTube playback from one player.</p>
+      <p>Play audio, YouTube, and RSS playlists with a restrained real-time visualizer while the same playback instance stays alive.</p>
     </header>
 
     <section class="panel">
@@ -39,6 +39,15 @@
         <button data-theme="auto">Auto</button>
         <button data-theme="light">Light</button>
         <button data-theme="dark">Dark</button>
+      </div>
+      <div class="group">
+        <span>Visualizer</span>
+        <button data-visualizer="line">Line</button>
+        <button data-visualizer="spectrum">Spectrum</button>
+        <button data-visualizer="levels">Levels</button>
+        <button data-visualizer="pulse">Pulse</button>
+        <button data-visualizer="off">Off</button>
+        <output id="visualizer-status" class="visualizer-status" aria-live="polite">Analyzer: idle</output>
       </div>
       <div class="group">
         <span>Title</span>

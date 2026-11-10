@@ -14,10 +14,13 @@ import type {
   PlayerUIConfig,
   PlayerUIFeatures,
   PlayerUIMode,
+  PlayerVisualizerInput,
+  PlayerVisualizerType,
   PlaylistDisplay,
   Track
 } from '../types/index.js';
 import { formatTime } from '../utils/time.js';
+import { PlayerVisualizer } from './visualizer.js';
 
 const DEFAULT_CONTROLS: PlayerControl[] = [
   'previous',
@@ -81,6 +84,8 @@ export class PlayerUI {
   private config: PlayerUIConfig;
   private root: HTMLElement | null = null;
   private sourceSurfaceEl: HTMLElement | null = null;
+  private visualizerSurfaceEl: HTMLElement | null = null;
+  private readonly visualizer: PlayerVisualizer;
   private dragHandleEl: HTMLElement | null = null;
   private mountTarget: HTMLElement | null = null;
   private expansionOriginMode: PlayerUIMode | null = null;
@@ -129,6 +134,7 @@ export class PlayerUI {
 
   constructor(private readonly player: Player, config: PlayerUIConfig = {}) {
     this.config = config;
+    this.visualizer = new PlayerVisualizer(player, config.visualizer);
     this.configuredMode = config.mode ?? 'bar';
     this.mode = this.configuredMode;
     this.lastNonExpandedMode = this.configuredMode === (config.expandedMode ?? 'full')
@@ -156,6 +162,9 @@ export class PlayerUI {
     this.sourceSurfaceEl.hidden = true;
     this.sourceSurfaceEl.setAttribute('aria-label', 'External media player');
     this.player.setYouTubeTarget(this.sourceSurfaceEl);
+    this.visualizerSurfaceEl = document.createElement('div');
+    this.visualizerSurfaceEl.className = 'nx-visualizer';
+    this.visualizer.mount(this.visualizerSurfaceEl);
     this.dragHandleEl = document.createElement('div');
     this.dragHandleEl.className = 'nx-drag-handle';
     this.dragHandleEl.dataset.neiroxDragHandle = '';
@@ -180,9 +189,11 @@ export class PlayerUI {
     this.titleOverflowRaf = 0;
     for (const off of this.unsubscribers.splice(0)) off();
     this.player.setYouTubeTarget(null);
+    this.visualizer.unmount();
     this.root?.remove();
     this.root = null;
     this.sourceSurfaceEl = null;
+    this.visualizerSurfaceEl = null;
     this.dragHandleEl = null;
     this.resizeHandleEls = [];
     this.mountTarget = null;
@@ -240,6 +251,15 @@ export class PlayerUI {
   }
 
   isMinimized(): boolean { return this.minimized; }
+
+  setVisualizer(input: PlayerVisualizerInput): void {
+    this.config = { ...this.config, visualizer: input };
+    this.visualizer.configure(input);
+    this.renderPreservingState();
+  }
+
+  isVisualizerEnabled(): boolean { return this.visualizer.isEnabled(); }
+  getVisualizerType(): PlayerVisualizerType { return this.visualizer.getType(); }
 
   setPosition(position: PlayerPosition): void {
     const previous = this.position;
@@ -481,8 +501,8 @@ export class PlayerUI {
   private render(): void {
     if (!this.root) return;
     this.clearRefs();
-    // Keep interaction handles stable across mode/playlist re-renders.
-    const stableHandles = [this.sourceSurfaceEl, this.dragHandleEl, ...this.resizeHandleEls].filter((node): node is HTMLElement => Boolean(node));
+    // Keep interaction handles and the visualizer surface stable across mode/playlist re-renders.
+    const stableHandles = [this.sourceSurfaceEl, this.visualizerSurfaceEl, this.dragHandleEl, ...this.resizeHandleEls].filter((node): node is HTMLElement => Boolean(node));
     this.root.replaceChildren(...stableHandles);
     this.lastState = null;
     this.root.dataset.mode = this.mode;
@@ -490,6 +510,8 @@ export class PlayerUI {
     this.root.setAttribute('aria-label', this.minimized ? 'Minimized music player' : 'Music player');
     this.root.dataset.theme = this.config.theme ?? 'auto';
     this.root.dataset.titleStyle = this.getTitleStyle();
+    this.root.dataset.visualizer = this.visualizer.getType();
+    this.root.dataset.visualizerEnabled = String(this.visualizer.isEnabled());
     this.applySumiAppearance();
     this.root.dataset.playlistOpen = String(this.isPlaylistOpen());
     this.root.dataset.playlistDisplay = this.resolvePlaylistDisplay();
@@ -500,6 +522,7 @@ export class PlayerUI {
     if (this.minimized) main.append(this.buildMinimizedControls());
     else main.append(this.buildTrackInfo(), this.buildControls());
     this.root.appendChild(main);
+    if (!this.minimized && this.visualizerSurfaceEl) this.root.appendChild(this.visualizerSurfaceEl);
 
     if (!this.minimized && this.isPlaylistOpen() && this.isPlaylistEnabled()) {
       this.root.appendChild(this.buildPlaylistPanel());
@@ -1174,6 +1197,7 @@ export class PlayerUI {
     }
 
     if (statusChanged) this.root?.setAttribute('aria-busy', String(state.status === 'loading' || state.status === 'buffering'));
+    this.visualizer.update(state);
     this.lastState = state;
   }
 
