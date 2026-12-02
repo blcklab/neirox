@@ -1,0 +1,34 @@
+[
+  {
+    "id": "title",
+    "label": "New playlist title",
+    "type": "text",
+    "default": "Late night"
+  },
+  {
+    "id": "active",
+    "label": "Active collection",
+    "type": "select",
+    "default": "focus",
+    "options": [
+      {
+        "label": "Focus",
+        "value": "focus"
+      },
+      {
+        "label": "Night",
+        "value": "night"
+      },
+      {
+        "label": "New",
+        "value": "new"
+      }
+    ]
+  },
+  {
+    "id": "remove-night",
+    "label": "Remove Night",
+    "type": "checkbox",
+    "default": false
+  }
+]

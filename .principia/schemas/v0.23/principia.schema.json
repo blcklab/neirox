@@ -1,0 +1,602 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/blcklab/principia/main/public/schemas/v0.23/principia.schema.json",
+  "title": "Principia 0.23 Configuration",
+  "description": "Configures Principia documentation, repository tabs, versions, host-registered themes, and modular folder-based playgrounds. Supports optional declarative repository landing pages.",
+  "type": "object",
+  "required": [
+    "title"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string"
+    },
+    "source": {
+      "type": "object",
+      "description": "Optional public GitHub repository containing Markdown and assets. Omit when docs live with this config.",
+      "required": [
+        "owner",
+        "repo"
+      ],
+      "properties": {
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "repo": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "project": {
+      "type": "object",
+      "description": "Optional display metadata for the product or code repository. It is never fetched and may refer to a private repository.",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://"
+        }
+      },
+      "additionalProperties": false
+    },
+    "appearance": {
+      "type": "object",
+      "description": "Optional repository visual theme. The trusted Principia deployment registers core and optional Kireix themes; visitors control only light, dark, or system appearance.",
+      "properties": {
+        "theme": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "default": "principia",
+          "description": "Host-registered theme id. Core themes: principia, graphite, ocean, forest. Optional Kireix presets use kireix or kireix-* ids. Remote package names and URLs are not supported."
+        }
+      },
+      "additionalProperties": false
+    },
+    "projectFiles": {
+      "type": "object",
+      "description": "Optional controls for automatic README, changelog, security, license, and community-file tabs. Omit for automatic detection.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Set to false to hide automatic project-file tabs."
+        },
+        "root": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Source-repository-relative project root. Usually inferred from content.root or content.roots."
+        }
+      },
+      "additionalProperties": false
+    },
+    "playground": {
+      "type": "object",
+      "description": "Optional dedicated playground tab. Omit for automatic .principia/playground.json discovery.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Set to false to disable playground discovery."
+        },
+        "manifest": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Source-repository-relative playground manifest path. Defaults to .principia/playground.json."
+        }
+      },
+      "additionalProperties": false
+    },
+    "ref": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Git branch, tag, or commit SHA used by default."
+    },
+    "branch": {
+      "type": "string",
+      "minLength": 1,
+      "deprecated": true,
+      "description": "Legacy alias for ref."
+    },
+    "content": {
+      "type": "object",
+      "properties": {
+        "root": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Single repository-relative documentation directory. Defaults to docs. Use . for the repository root.",
+          "default": "docs"
+        },
+        "roots": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Automatic multi-folder mode. Every Markdown file below each root becomes grouped navigation.",
+          "items": {
+            "$ref": "#/$defs/contentRoot"
+          }
+        }
+      },
+      "not": {
+        "required": [
+          "root",
+          "roots"
+        ]
+      },
+      "additionalProperties": false
+    },
+    "logo": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Path relative to the primary content root, or prefix with / for a repository-root path."
+    },
+    "favicon": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Path relative to the primary content root, or prefix with / for a repository-root path."
+    },
+    "entry": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Initial document path relative to the primary content root."
+    },
+    "editLink": {
+      "type": "boolean",
+      "default": true
+    },
+    "versions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/version"
+      }
+    },
+    "pages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/navigationItem"
+      },
+      "description": "Optional manual sidebar navigation. Omit it to discover Markdown files below content.root or content.roots automatically."
+    },
+    "navigation": {
+      "type": "object",
+      "description": "Optional UI icons. Defaults are retained when omitted. Icons are visual-only and do not change routes, document discovery, or order.",
+      "properties": {
+        "icons": {
+          "type": "object",
+          "description": "Overrides for built-in repository tabs, including Docs and Playground.",
+          "properties": {
+            "docs": {
+              "$ref": "#/$defs/icon"
+            },
+            "playground": {
+              "$ref": "#/$defs/icon"
+            },
+            "readme": {
+              "$ref": "#/$defs/icon"
+            },
+            "changelog": {
+              "$ref": "#/$defs/icon"
+            },
+            "security": {
+              "$ref": "#/$defs/icon"
+            },
+            "contributing": {
+              "$ref": "#/$defs/icon"
+            },
+            "code-of-conduct": {
+              "$ref": "#/$defs/icon"
+            },
+            "support": {
+              "$ref": "#/$defs/icon"
+            },
+            "governance": {
+              "$ref": "#/$defs/icon"
+            },
+            "license": {
+              "$ref": "#/$defs/icon"
+            }
+          },
+          "additionalProperties": false
+        },
+        "pageIcons": {
+          "type": "object",
+          "description": "Markdown path to icon name. Keys are relative to the primary content root or repository-relative paths. Useful when pages are discovered automatically.",
+          "propertyNames": {
+            "minLength": 1,
+            "pattern": "^(?!/|[A-Za-z][A-Za-z0-9+.-]*:)(?!.*\\\\\\\\).+"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/icon"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "landing": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "default": {
+          "type": "boolean",
+          "default": false
+        },
+        "layout": {
+          "const": "minimal",
+          "default": "minimal"
+        },
+        "hero": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120,
+              "pattern": "\\S"
+            },
+            "description": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "pattern": "\\S"
+            },
+            "logo": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240,
+              "pattern": "^(?:[A-Za-z0-9_][A-Za-z0-9_.-]*/)*[A-Za-z0-9_][A-Za-z0-9_.-]*\\.(?:[Pp][Nn][Gg]|[Ww][Ee][Bb][Pp]|[Jj][Pp][Ee]?[Gg]|[Aa][Vv][Ii][Ff]|[Gg][Ii][Ff])$"
+            },
+            "install": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240,
+              "pattern": "\\S"
+            }
+          },
+          "additionalProperties": false
+        },
+        "actions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "pattern": "\\S"
+              },
+              "target": {
+                "enum": [
+                  "docs",
+                  "playground"
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "label",
+              "target"
+            ]
+          },
+          "allOf": [
+            {
+              "contains": {
+                "properties": {
+                  "target": {
+                    "const": "docs"
+                  }
+                },
+                "required": [
+                  "target"
+                ]
+              },
+              "minContains": 0,
+              "maxContains": 1
+            },
+            {
+              "contains": {
+                "properties": {
+                  "target": {
+                    "const": "playground"
+                  }
+                },
+                "required": [
+                  "target"
+                ]
+              },
+              "minContains": 0,
+              "maxContains": 1
+            }
+          ]
+        },
+        "features": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "properties": {
+              "icon": {
+                "$ref": "#/$defs/icon"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "pattern": "\\S"
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240,
+                "pattern": "\\S"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "title"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "enabled"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "content": {
+            "required": [
+              "roots"
+            ]
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "pages"
+          ]
+        }
+      }
+    }
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "contentRoot": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "object",
+          "required": [
+            "path"
+          ],
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1
+            },
+            "route": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "version": {
+      "type": "object",
+      "required": [
+        "label"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "branch": {
+          "type": "string",
+          "minLength": 1,
+          "deprecated": true
+        },
+        "default": {
+          "type": "boolean"
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "ref"
+          ]
+        },
+        {
+          "required": [
+            "branch"
+          ]
+        }
+      ],
+      "additionalProperties": false
+    },
+    "page": {
+      "type": "object",
+      "required": [
+        "title",
+        "path"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "icon": {
+          "$ref": "#/$defs/icon"
+        }
+      },
+      "additionalProperties": false
+    },
+    "group": {
+      "type": "object",
+      "required": [
+        "title",
+        "children"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "children": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/navigationItem"
+          }
+        },
+        "icon": {
+          "$ref": "#/$defs/icon"
+        }
+      },
+      "additionalProperties": false
+    },
+    "navigationItem": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/page"
+        },
+        {
+          "$ref": "#/$defs/group"
+        }
+      ]
+    },
+    "icon": {
+      "type": "string",
+      "enum": [
+        "accessibility",
+        "arrow-left",
+        "arrow-right",
+        "arrow-up-right",
+        "book",
+        "book-marked",
+        "book-open",
+        "bookmark",
+        "braces",
+        "chart-no-axes-combined",
+        "check",
+        "chevron-down",
+        "chevron-right",
+        "circle-alert",
+        "circle-check",
+        "circle-help",
+        "clipboard-list",
+        "code-xml",
+        "copy",
+        "corner-down-left",
+        "database",
+        "download",
+        "external-link",
+        "file",
+        "file-check",
+        "file-code",
+        "file-json",
+        "file-question",
+        "file-text",
+        "file-warning",
+        "folder",
+        "folder-open",
+        "git-branch",
+        "git-commit-horizontal",
+        "git-pull-request",
+        "github",
+        "globe",
+        "graduation-cap",
+        "heart",
+        "history",
+        "info",
+        "key-round",
+        "landmark",
+        "layers-3",
+        "layout-grid",
+        "lightbulb",
+        "link",
+        "list",
+        "list-checks",
+        "list-tree",
+        "loader-circle",
+        "lock",
+        "maximize",
+        "menu",
+        "message-circle",
+        "minimize",
+        "monitor",
+        "moon",
+        "notebook-pen",
+        "package",
+        "palette",
+        "panel-left",
+        "play",
+        "puzzle",
+        "rocket",
+        "rotate-ccw",
+        "scale",
+        "search",
+        "search-check",
+        "settings",
+        "shield-check",
+        "sliders-horizontal",
+        "smartphone",
+        "star",
+        "sun",
+        "tag",
+        "tags",
+        "terminal",
+        "triangle-alert",
+        "upload",
+        "user",
+        "users",
+        "workflow",
+        "wrench",
+        "x"
+      ],
+      "description": "A supported, bundled Lucide icon name. Remote URLs and SVG markup are not accepted."
+    }
+  }
+}

@@ -1,0 +1,47 @@
+[
+  {
+    "id": "current",
+    "label": "Current track",
+    "type": "select",
+    "default": "track-2",
+    "options": [
+      {
+        "label": "Track 1",
+        "value": "track-1"
+      },
+      {
+        "label": "Track 2",
+        "value": "track-2"
+      },
+      {
+        "label": "Track 3",
+        "value": "track-3"
+      },
+      {
+        "label": "Track 4",
+        "value": "track-4"
+      }
+    ]
+  },
+  {
+    "id": "move-to",
+    "label": "Move Afterglow to index",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 3,
+    "step": 1
+  },
+  {
+    "id": "remove-first",
+    "label": "Remove Dawn",
+    "type": "checkbox",
+    "default": false
+  },
+  {
+    "id": "loop",
+    "label": "Loop playlist",
+    "type": "checkbox",
+    "default": true
+  }
+]

@@ -1,0 +1,38 @@
+[
+  {
+    "id": "shuffle",
+    "label": "Shuffle enabled",
+    "type": "checkbox",
+    "default": true
+  },
+  {
+    "id": "current",
+    "label": "Start from",
+    "type": "select",
+    "default": "track-1",
+    "options": [
+      {
+        "label": "Track 1",
+        "value": "track-1"
+      },
+      {
+        "label": "Track 2",
+        "value": "track-2"
+      },
+      {
+        "label": "Track 3",
+        "value": "track-3"
+      },
+      {
+        "label": "Track 4",
+        "value": "track-4"
+      }
+    ]
+  },
+  {
+    "id": "loop",
+    "label": "Loop playlist",
+    "type": "checkbox",
+    "default": false
+  }
+]

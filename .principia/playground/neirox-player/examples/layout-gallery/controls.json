@@ -1,0 +1,22 @@
+[
+  {
+    "id": "theme",
+    "label": "Theme",
+    "type": "select",
+    "default": "auto",
+    "options": [
+      {
+        "label": "Auto",
+        "value": "auto"
+      },
+      {
+        "label": "Light",
+        "value": "light"
+      },
+      {
+        "label": "Dark",
+        "value": "dark"
+      }
+    ]
+  }
+]

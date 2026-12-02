@@ -1,0 +1,90 @@
+{
+  "$schema": "./.principia/schemas/v0.23/principia.schema.json",
+  "title": "neiroX",
+  "description": "A framework-agnostic TypeScript media player for audio, playlists, podcasts and YouTube.",
+  "appearance": {
+    "theme": "graphite"
+  },
+  "content": {
+    "root": "docs"
+  },
+  "entry": "README.md",
+  "playground": {
+    "manifest": ".principia/playground.json"
+  },
+  "pages": [
+    {
+      "title": "Introduction",
+      "path": "README.md"
+    },
+    {
+      "title": "Getting started",
+      "path": "getting-started.md"
+    },
+    {
+      "title": "Playlists",
+      "path": "playlists.md"
+    },
+    {
+      "title": "Media sources",
+      "path": "sources.md"
+    },
+    {
+      "title": "Visualizer",
+      "path": "visualizer.md"
+    },
+    {
+      "title": "Configuration",
+      "path": "configuration.md"
+    },
+    {
+      "title": "Web Component & embeds",
+      "path": "embeds.md"
+    },
+    {
+      "title": "API reference",
+      "path": "api.md"
+    },
+    {
+      "title": "Interactive Playground",
+      "path": "playground.md"
+    }
+  ],
+  "landing": {
+    "enabled": true,
+    "default": true,
+    "layout": "minimal",
+    "hero": {
+      "title": "Sound, in its simplest form.",
+      "description": "An elegant, framework-agnostic media player. Build your own listening experience with flexible layouts, playlists and optional audio visualization.",
+      "install": "npm install neirox"
+    },
+    "actions": [
+      {
+        "label": "Read documentation",
+        "target": "docs"
+      },
+      {
+        "label": "Explore Playground",
+        "target": "playground"
+      }
+    ],
+    "features": [
+      {
+        "icon": "play",
+        "title": "Flexible player",
+        "description": "Seven UI modes, themes and configurable controls."
+      },
+      {
+        "icon": "list",
+        "title": "Playlist engine",
+        "description": "Multiple playlists, queue management and source helpers."
+      },
+      {
+        "icon": "chart-no-axes-combined",
+        "title": "Minimal visualizers",
+        "description": "Line, spectrum, levels and pulse."
+      }
+    ]
+  }
+}

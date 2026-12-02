@@ -1,0 +1,580 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/blcklab/principia/main/public/schemas/v0.22/playground.schema.json",
+  "title": "Principia Playground Manifest",
+  "description": "Manifest for Principia 0.22 Playground plugins, examples, controls, outputs, and universal runtime imports.",
+  "type": "object",
+  "required": [
+    "plugins"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string"
+    },
+    "defaultPlugin": {
+      "$ref": "#/$defs/id"
+    },
+    "plugins": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/plugin"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "asset": {
+      "type": "object",
+      "required": [
+        "provider",
+        "package",
+        "version",
+        "path"
+      ],
+      "properties": {
+        "provider": {
+          "const": "jsdelivr-npm"
+        },
+        "package": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Exact semantic version for reproducible examples, or the npm dist-tag \"latest\" for automatically updated examples.",
+          "anyOf": [
+            {
+              "const": "latest"
+            },
+            {
+              "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+            }
+          ]
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "plugin": {
+      "type": "object",
+      "required": [
+        "id",
+        "label",
+        "adapter",
+        "asset"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "adapter": {
+          "enum": [
+            "css",
+            "module",
+            "dom"
+          ],
+          "description": "Trusted built-in adapter: css, module, or dom."
+        },
+        "asset": {
+          "$ref": "#/$defs/asset"
+        },
+        "defaultExample": {
+          "$ref": "#/$defs/id"
+        },
+        "examples": {
+          "type": "array",
+          "minItems": 0
+        },
+        "examplesRoot": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Repository directory whose immediate child folders are discovered as examples."
+        },
+        "imports": {
+          "type": "array",
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/runtimeImport"
+          },
+          "description": "Optional browser ESM modules exposed to module and DOM runners through the imports object."
+        }
+      },
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "examplesRoot"
+          ]
+        },
+        {
+          "required": [
+            "examples"
+          ],
+          "properties": {
+            "examples": {
+              "minItems": 1
+            }
+          }
+        }
+      ],
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "examplesRoot"
+            ]
+          },
+          "then": {
+            "properties": {
+              "examples": {
+                "items": {
+                  "$ref": "#/$defs/exampleMetadata"
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "examples": {
+                "items": {
+                  "$ref": "#/$defs/exampleWithSource"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "adapter"
+            ],
+            "properties": {
+              "adapter": {
+                "const": "dom"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "examples": {
+                "items": {
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "mode"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "output"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "adapter"
+            ],
+            "properties": {
+              "adapter": {
+                "const": "css"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "imports"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "viewport": {
+      "type": "object",
+      "properties": {
+        "height": {
+          "type": "number",
+          "minimum": 240,
+          "maximum": 1200
+        },
+        "preset": {
+          "enum": [
+            "responsive",
+            "mobile",
+            "tablet",
+            "desktop"
+          ]
+        },
+        "width": {
+          "type": "number",
+          "minimum": 280,
+          "maximum": 1920
+        }
+      },
+      "additionalProperties": false
+    },
+    "control": {
+      "type": "object",
+      "required": [
+        "id",
+        "label",
+        "type"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "enum": [
+            "text",
+            "number",
+            "date",
+            "select",
+            "timezone",
+            "checkbox"
+          ]
+        },
+        "description": {
+          "type": "string"
+        },
+        "default": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "step": {
+          "type": "number"
+        },
+        "placeholder": {
+          "type": "string"
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "value"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "select"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "options"
+            ],
+            "properties": {
+              "options": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "outputField": {
+      "type": "object",
+      "required": [
+        "id",
+        "label"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "cards",
+            "table",
+            "json",
+            "html"
+          ],
+          "default": "json"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/outputField"
+          }
+        },
+        "mode": {
+          "enum": [
+            "cards",
+            "table",
+            "json",
+            "html"
+          ],
+          "description": "Preferred output-mode property. The legacy type property remains supported."
+        },
+        "field": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z_$][A-Za-z0-9_$-]*$",
+          "description": "Top-level string property rendered by HTML output. Nested dot paths are not supported."
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "not": {
+            "required": [
+              "type",
+              "mode"
+            ]
+          }
+        },
+        {
+          "if": {
+            "anyOf": [
+              {
+                "required": [
+                  "type"
+                ],
+                "properties": {
+                  "type": {
+                    "const": "html"
+                  }
+                }
+              },
+              {
+                "required": [
+                  "mode"
+                ],
+                "properties": {
+                  "mode": {
+                    "const": "html"
+                  }
+                }
+              }
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "fields"
+              ]
+            }
+          },
+          "else": {
+            "not": {
+              "required": [
+                "field"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "exampleMetadata": {
+      "type": "object",
+      "required": [
+        "id",
+        "label"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "group": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional sidebar group label for this example."
+        },
+        "order": {
+          "type": "number",
+          "description": "Optional sidebar order. Lower values appear first."
+        },
+        "html": {
+          "type": "string"
+        },
+        "css": {
+          "type": "string"
+        },
+        "viewport": {
+          "$ref": "#/$defs/viewport"
+        },
+        "runner": {
+          "type": "string",
+          "pattern": "\\.(?:m?js)$"
+        },
+        "controls": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/control"
+          }
+        },
+        "output": {
+          "$ref": "#/$defs/output"
+        },
+        "mode": {
+          "enum": [
+            "controls",
+            "editor",
+            "hybrid"
+          ],
+          "default": "controls",
+          "description": "Module playground layout. Omitted values preserve the 0.7.0 controls-only behavior."
+        },
+        "editable": {
+          "type": "boolean",
+          "description": "Whether visitors may edit the module runner in editor or hybrid mode. Defaults to true outside controls mode."
+        },
+        "autoRun": {
+          "type": "boolean",
+          "default": true,
+          "description": "DOM examples run automatically when loaded unless this is explicitly false."
+        },
+        "directory": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Folder using Principia conventions: index.html/style.css for CSS, main.js/controls.json for modules, or index.html/main.js/style.css/controls.json for DOM examples."
+        }
+      },
+      "additionalProperties": false
+    },
+    "exampleWithSource": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/exampleMetadata"
+        },
+        {
+          "anyOf": [
+            {
+              "required": [
+                "source"
+              ]
+            },
+            {
+              "required": [
+                "directory"
+              ]
+            },
+            {
+              "required": [
+                "html"
+              ]
+            },
+            {
+              "required": [
+                "runner"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "runtimeImport": {
+      "type": "object",
+      "required": [
+        "id",
+        "asset"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "asset": {
+          "$ref": "#/$defs/asset"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

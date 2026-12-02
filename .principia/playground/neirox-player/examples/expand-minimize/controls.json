@@ -1,0 +1,42 @@
+[
+  {
+    "id": "mode",
+    "label": "Initial layout",
+    "type": "select",
+    "default": "bar",
+    "options": [
+      {
+        "label": "Mini",
+        "value": "mini"
+      },
+      {
+        "label": "Bar",
+        "value": "bar"
+      },
+      {
+        "label": "Card",
+        "value": "card"
+      }
+    ]
+  },
+  {
+    "id": "theme",
+    "label": "Theme",
+    "type": "select",
+    "default": "auto",
+    "options": [
+      {
+        "label": "Auto",
+        "value": "auto"
+      },
+      {
+        "label": "Light",
+        "value": "light"
+      },
+      {
+        "label": "Dark",
+        "value": "dark"
+      }
+    ]
+  }
+]

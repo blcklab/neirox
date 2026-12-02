@@ -4,6 +4,7 @@ If you only want to get a player on the page, start with [Getting started](getti
 
 For everything else:
 
+- [Interactive Playground](playground.md) — explore the real player interface and core APIs in Principia
 - [Playlists](playlists.md) — single playlists, multiple playlists, and playlist changes at runtime
 - [Audio, YouTube, and RSS](sources.md) — supported media sources and feed loading
 - [Visualizer](visualizer.md) — line, mirrored spectrum, levels, and pulse modes

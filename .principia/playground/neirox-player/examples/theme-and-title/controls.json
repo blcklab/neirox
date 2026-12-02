@@ -1,0 +1,82 @@
+[
+  {
+    "id": "theme",
+    "label": "Theme",
+    "type": "select",
+    "default": "auto",
+    "options": [
+      {
+        "label": "Auto",
+        "value": "auto"
+      },
+      {
+        "label": "Light",
+        "value": "light"
+      },
+      {
+        "label": "Dark",
+        "value": "dark"
+      }
+    ]
+  },
+  {
+    "id": "style",
+    "label": "Title style",
+    "type": "select",
+    "default": "sumi",
+    "options": [
+      {
+        "label": "Plain",
+        "value": "plain"
+      },
+      {
+        "label": "Sumi",
+        "value": "sumi"
+      }
+    ]
+  },
+  {
+    "id": "effect",
+    "label": "Title effect",
+    "type": "select",
+    "default": "gradient",
+    "options": [
+      {
+        "label": "None",
+        "value": "none"
+      },
+      {
+        "label": "Accent",
+        "value": "accent"
+      },
+      {
+        "label": "Gradient",
+        "value": "gradient"
+      },
+      {
+        "label": "Glow",
+        "value": "glow"
+      }
+    ]
+  },
+  {
+    "id": "layout",
+    "label": "SumiJS layout",
+    "type": "select",
+    "default": "fitted",
+    "options": [
+      {
+        "label": "Full",
+        "value": "full"
+      },
+      {
+        "label": "Fitted",
+        "value": "fitted"
+      },
+      {
+        "label": "Smushed",
+        "value": "smushed"
+      }
+    ]
+  }
+]

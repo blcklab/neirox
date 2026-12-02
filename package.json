@@ -67,7 +67,8 @@
     "prepublishOnly": "npm run release:check",
     "verify:package": "node scripts/verify-package.mjs",
     "build:cjs": "node scripts/build-cjs.mjs",
-    "verify:source": "node scripts/verify-source.mjs"
+    "verify:source": "node scripts/verify-source.mjs",
+    "test:playground": "node scripts/verify-principia.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

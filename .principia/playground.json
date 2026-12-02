@@ -1,0 +1,206 @@
+{
+  "$schema": "./schemas/v0.22/playground.schema.json",
+  "title": "neiroX Playground",
+  "description": "Explore player interfaces, playlist operations and source utilities using the real neiroX 0.4.0 API. Media playback is disabled by the Principia sandbox.",
+  "defaultPlugin": "neirox-player",
+  "plugins": [
+    {
+      "id": "neirox-player",
+      "label": "Player & interface",
+      "adapter": "dom",
+      "asset": {
+        "provider": "jsdelivr-npm",
+        "package": "neirox",
+        "version": "0.4.0",
+        "path": "dist/neirox.embed.js"
+      },
+      "imports": [
+        {
+          "id": "core",
+          "asset": {
+            "provider": "jsdelivr-npm",
+            "package": "neirox",
+            "version": "0.4.0",
+            "path": "dist/esm/core/index.js"
+          }
+        }
+      ],
+      "defaultExample": "player-modes",
+      "examples": [
+        {
+          "id": "player-modes",
+          "label": "Player modes",
+          "description": "Switch between all seven built-in player layouts. The player is mounted in its idle state.",
+          "group": "Getting started",
+          "order": 10,
+          "directory": ".principia/playground/neirox-player/examples/player-modes",
+          "viewport": {
+            "preset": "desktop",
+            "height": 520
+          }
+        },
+        {
+          "id": "layout-gallery",
+          "label": "Layout gallery",
+          "description": "Compare three actual neiroX player layouts in one preview.",
+          "group": "Getting started",
+          "order": 20,
+          "directory": ".principia/playground/neirox-player/examples/layout-gallery",
+          "viewport": {
+            "preset": "desktop",
+            "height": 620
+          }
+        },
+        {
+          "id": "playback-state",
+          "label": "Playback settings",
+          "description": "Change real volume, mute, shuffle, loop and speed state without loading a media source.",
+          "group": "Controls",
+          "order": 30,
+          "directory": ".principia/playground/neirox-player/examples/playback-state",
+          "viewport": {
+            "preset": "desktop",
+            "height": 620
+          }
+        },
+        {
+          "id": "expand-minimize",
+          "label": "Expand and minimize",
+          "description": "Use the actual UI lifecycle methods to expand, collapse, minimize and restore the player.",
+          "group": "Controls",
+          "order": 40,
+          "directory": ".principia/playground/neirox-player/examples/expand-minimize",
+          "viewport": {
+            "preset": "desktop",
+            "height": 600
+          }
+        },
+        {
+          "id": "floating-player",
+          "label": "Floating player",
+          "description": "Move the floating player using its real drag and resize handles, or reset its position.",
+          "group": "Controls",
+          "order": 50,
+          "directory": ".principia/playground/neirox-player/examples/floating-player",
+          "viewport": {
+            "preset": "desktop",
+            "height": 580
+          }
+        },
+        {
+          "id": "visualizer",
+          "label": "Visualizer settings",
+          "description": "Configure line, spectrum, levels, pulse or off. The canvas remains at rest without decoded audio.",
+          "group": "Appearance",
+          "order": 60,
+          "directory": ".principia/playground/neirox-player/examples/visualizer",
+          "viewport": {
+            "preset": "desktop",
+            "height": 520
+          }
+        },
+        {
+          "id": "theme-and-title",
+          "label": "Theme and title settings",
+          "description": "Inspect the player theme and SumiJS title configuration. The title uses the real idle-state placeholder.",
+          "group": "Appearance",
+          "order": 70,
+          "directory": ".principia/playground/neirox-player/examples/theme-and-title",
+          "viewport": {
+            "preset": "desktop",
+            "height": 520
+          }
+        },
+        {
+          "id": "playlist-manager",
+          "label": "Playlist manager",
+          "description": "Create, switch and remove empty playlists through the real Player API and built-in playlist panel.",
+          "group": "Playlists",
+          "order": 80,
+          "directory": ".principia/playground/neirox-player/examples/playlist-manager",
+          "viewport": {
+            "preset": "desktop",
+            "height": 650
+          }
+        },
+        {
+          "id": "rss-parser",
+          "label": "RSS feed parser",
+          "description": "Parse a small inline podcast feed with the real RSS parser. No request is sent to the feed or audio URLs.",
+          "group": "Sources",
+          "order": 90,
+          "directory": ".principia/playground/neirox-player/examples/rss-parser",
+          "viewport": {
+            "preset": "desktop",
+            "height": 540
+          }
+        }
+      ]
+    },
+    {
+      "id": "neirox-core",
+      "label": "Core & utilities",
+      "adapter": "module",
+      "asset": {
+        "provider": "jsdelivr-npm",
+        "package": "neirox",
+        "version": "0.4.0",
+        "path": "dist/esm/core/index.js"
+      },
+      "imports": [
+        {
+          "id": "time",
+          "asset": {
+            "provider": "jsdelivr-npm",
+            "package": "neirox",
+            "version": "0.4.0",
+            "path": "dist/esm/utils/time.js"
+          }
+        }
+      ],
+      "defaultExample": "queue-order",
+      "examples": [
+        {
+          "id": "queue-order",
+          "label": "Queue ordering",
+          "description": "Inspect insertion, removal, movement and the next/previous index.",
+          "group": "Queue",
+          "order": 10,
+          "directory": ".principia/playground/neirox-core/examples/queue-order"
+        },
+        {
+          "id": "shuffle-order",
+          "label": "Shuffle order",
+          "description": "Traverse a shuffled queue. Every run may produce a different order.",
+          "group": "Queue",
+          "order": 20,
+          "directory": ".principia/playground/neirox-core/examples/shuffle-order"
+        },
+        {
+          "id": "playlist-collection",
+          "label": "Playlist collection",
+          "description": "Create, select and remove playlists using PlaylistCollection independently of playback.",
+          "group": "Playlists",
+          "order": 30,
+          "directory": ".principia/playground/neirox-core/examples/playlist-collection"
+        },
+        {
+          "id": "source-detection",
+          "label": "Source detection",
+          "description": "Classify a URL as direct audio or YouTube and extract the video ID without contacting either provider.",
+          "group": "Sources",
+          "order": 40,
+          "directory": ".principia/playground/neirox-core/examples/source-detection"
+        },
+        {
+          "id": "time-format",
+          "label": "Time and RSS proxy",
+          "description": "Format playback time and build an encoded feed proxy URL without a network request.",
+          "group": "Utilities",
+          "order": 50,
+          "directory": ".principia/playground/neirox-core/examples/time-format"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+[
+  {
+    "id": "mode",
+    "label": "Player mode",
+    "type": "select",
+    "default": "card",
+    "options": [
+      {
+        "label": "Minimal",
+        "value": "minimal"
+      },
+      {
+        "label": "Mini",
+        "value": "mini"
+      },
+      {
+        "label": "Bar",
+        "value": "bar"
+      },
+      {
+        "label": "Compact",
+        "value": "compact"
+      },
+      {
+        "label": "Card",
+        "value": "card"
+      },
+      {
+        "label": "Full",
+        "value": "full"
+      },
+      {
+        "label": "Playlist",
+        "value": "playlist"
+      }
+    ]
+  },
+  {
+    "id": "theme",
+    "label": "Theme",
+    "type": "select",
+    "default": "auto",
+    "options": [
+      {
+        "label": "Auto",
+        "value": "auto"
+      },
+      {
+        "label": "Light",
+        "value": "light"
+      },
+      {
+        "label": "Dark",
+        "value": "dark"
+      }
+    ]
+  }
+]

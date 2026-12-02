@@ -1,0 +1,46 @@
+[
+  {
+    "id": "display",
+    "label": "Playlist panel",
+    "type": "select",
+    "default": "panel",
+    "options": [
+      {
+        "label": "Inline",
+        "value": "inline"
+      },
+      {
+        "label": "Panel",
+        "value": "panel"
+      },
+      {
+        "label": "Drawer",
+        "value": "drawer"
+      },
+      {
+        "label": "Popover",
+        "value": "popover"
+      }
+    ]
+  },
+  {
+    "id": "theme",
+    "label": "Theme",
+    "type": "select",
+    "default": "auto",
+    "options": [
+      {
+        "label": "Auto",
+        "value": "auto"
+      },
+      {
+        "label": "Light",
+        "value": "light"
+      },
+      {
+        "label": "Dark",
+        "value": "dark"
+      }
+    ]
+  }
+]

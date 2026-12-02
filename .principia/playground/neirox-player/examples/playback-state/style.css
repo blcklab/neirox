@@ -1,0 +1,15 @@
+/* Local demo layout only. The official embed installs neiroX's own stylesheet. */
+.nx-demo {max-width: 760px; margin: 0 auto; padding: 24px 18px 32px; min-width:0;}
+.nx-demo-kicker {font-size: 11px; letter-spacing: .16em; text-transform: uppercase; opacity:.72; margin:0 0 8px;}
+.nx-demo h1 {font-size: clamp(21px, 5vw, 30px); letter-spacing:-.035em; line-height:1.15; margin:0 0 10px;}
+.nx-demo p {font-size:13px; line-height:1.65; margin:0 0 16px;}
+.nx-demo-host {min-width:0; margin:24px 0;}
+.nx-demo-host neirox-player {display:block; min-width:0;}
+.nx-demo-actions {display:flex; flex-wrap:wrap; gap:8px; margin:12px 0;}
+.nx-demo-actions button {font:inherit; font-size:13px; color:inherit; border:1px solid color-mix(in srgb, currentColor 24%, transparent); background:color-mix(in srgb, currentColor 7%, transparent); padding:9px 13px; border-radius:9px; cursor:pointer;}
+.nx-demo-actions button:focus-visible {outline:2px solid currentColor; outline-offset:3px;}
+.nx-demo-result {font-size:12px; line-height:1.55; padding:14px; background:color-mix(in srgb,currentColor 6%,transparent); border:1px solid color-mix(in srgb,currentColor 14%,transparent); border-radius:10px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere;}
+.nx-demo-note {opacity:.75; font-size:12px!important;}
+.nx-demo-gallery {display:grid; gap:16px;}
+.nx-demo-gallery > div {min-width:0;}
+.nx-demo-float {min-height:370px;}

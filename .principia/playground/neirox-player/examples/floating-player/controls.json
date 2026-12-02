@@ -1,0 +1,34 @@
+[
+  {
+    "id": "draggable",
+    "label": "Draggable",
+    "type": "checkbox",
+    "default": true
+  },
+  {
+    "id": "resizable",
+    "label": "Resizable",
+    "type": "checkbox",
+    "default": true
+  },
+  {
+    "id": "theme",
+    "label": "Theme",
+    "type": "select",
+    "default": "auto",
+    "options": [
+      {
+        "label": "Auto",
+        "value": "auto"
+      },
+      {
+        "label": "Light",
+        "value": "light"
+      },
+      {
+        "label": "Dark",
+        "value": "dark"
+      }
+    ]
+  }
+]

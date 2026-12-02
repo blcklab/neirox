@@ -1,0 +1,23 @@
+[
+  {
+    "id": "seconds",
+    "label": "Playback seconds",
+    "type": "number",
+    "default": 245,
+    "min": 0,
+    "max": 36000,
+    "step": 1
+  },
+  {
+    "id": "feed",
+    "label": "Feed URL",
+    "type": "text",
+    "default": "https://example.invalid/feed.xml"
+  },
+  {
+    "id": "proxy",
+    "label": "Proxy template",
+    "type": "text",
+    "default": "https://example.invalid/proxy?url={url}"
+  }
+]

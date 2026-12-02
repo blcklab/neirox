@@ -1,0 +1,68 @@
+[
+  {
+    "id": "visualizer",
+    "label": "Visualizer",
+    "type": "select",
+    "default": "line",
+    "options": [
+      {
+        "label": "Line",
+        "value": "line"
+      },
+      {
+        "label": "Spectrum",
+        "value": "spectrum"
+      },
+      {
+        "label": "Levels",
+        "value": "levels"
+      },
+      {
+        "label": "Pulse",
+        "value": "pulse"
+      },
+      {
+        "label": "Off",
+        "value": "off"
+      }
+    ]
+  },
+  {
+    "id": "intensity",
+    "label": "Intensity",
+    "type": "number",
+    "default": 0.68,
+    "min": 0,
+    "max": 1,
+    "step": 0.05
+  },
+  {
+    "id": "smoothing",
+    "label": "Smoothing",
+    "type": "number",
+    "default": 0.72,
+    "min": 0,
+    "max": 1,
+    "step": 0.05
+  },
+  {
+    "id": "theme",
+    "label": "Theme",
+    "type": "select",
+    "default": "auto",
+    "options": [
+      {
+        "label": "Auto",
+        "value": "auto"
+      },
+      {
+        "label": "Light",
+        "value": "light"
+      },
+      {
+        "label": "Dark",
+        "value": "dark"
+      }
+    ]
+  }
+]

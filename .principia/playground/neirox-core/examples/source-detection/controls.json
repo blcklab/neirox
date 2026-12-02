@@ -1,0 +1,28 @@
+[
+  {
+    "id": "url",
+    "label": "Media URL",
+    "type": "text",
+    "default": "https://www.youtube.com/watch?v=AbCdEfGhI12"
+  },
+  {
+    "id": "source",
+    "label": "Source override",
+    "type": "select",
+    "default": "auto",
+    "options": [
+      {
+        "label": "Auto",
+        "value": "auto"
+      },
+      {
+        "label": "Audio",
+        "value": "audio"
+      },
+      {
+        "label": "Youtube",
+        "value": "youtube"
+      }
+    ]
+  }
+]
