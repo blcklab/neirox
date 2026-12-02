@@ -1,6 +1,6 @@
 # Interactive Playground
 
-Open the repository in Principia 0.23.1 or later. The optional Overview uses the minimal layout, then **Explore Playground** opens the examples. The Docs link returns to this documentation.
+Open the repository in Principia 0.23.2 or later. The optional Overview uses the minimal layout, then **Explore Playground** opens the examples. The Docs link returns to this documentation.
 
 The Playground pins `neirox@0.4.0`. Its Player & interface examples use the published standalone `dist/neirox.embed.js` as a side-effect import. The bundle registers `<neirox-player>` and installs the original player CSS. This avoids unresolved bare SumiJS imports from the regular UI entry. The core examples import the actual dependency-free core ESM entry.
 
@@ -22,14 +22,7 @@ Queue ordering, shuffle traversal, playlist collections, source detection, time 
 
 ## Playback boundary
 
-Principia's current DOM sandbox denies media loading, network connections, storage and external iframes. These examples intentionally do not load audio, YouTube, remote feeds or persistent state. They do not simulate audio playback or analyzer samples. The visualizer stays at rest. To test actual playback and visualizers, use neiroX's existing standalone demo:
-
-```bash
-npm ci
-npm run dev:demo
-```
-
-Use the URL printed by Vite. Real media playback and RSS network loading require their normal browser permissions and source CORS support. No Principia sandbox settings need to change.
+Select **Import local music**, enable local audio in the host toolbar, then choose up to 20 audio files (100 MiB total). The example creates temporary object URLs inside its isolated iframe and loads them into the real neiroX playlist. Press Play manually. Clear music or rerun to release the files. Browser format/codec support varies. Do not select sensitive files for untrusted examples or packages; their code can read the files you select. Principia does not upload or persist them. The capability permits blob media only; other examples still block media, and external network connections and frames remain blocked by the DOM sandbox. For streaming or YouTube, use the standalone demo (`npm run dev:demo`).
 
 ## Test a fresh GitHub commit
 

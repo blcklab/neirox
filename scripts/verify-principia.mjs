@@ -62,7 +62,7 @@ try {
       checked++;
     }
   }
-  assert.equal(checked,14); assert.equal(executed,10);
+  assert.equal(checked,15); assert.equal(executed,10);
   // Exercise the same no-media state and playlist lifecycle used in DOM demos.
   const player = new core.Player({lazy:true,persistence:false,sources:false});
   player.setVolume(.65); player.setMuted(true); player.setShuffle(true); player.setLoop('playlist'); player.setPlaybackRate(1.5);

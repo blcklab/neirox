@@ -1,7 +1,7 @@
 {
-  "$schema": "./schemas/v0.22/playground.schema.json",
+  "$schema": "./schemas/v0.23/playground.schema.json",
   "title": "neiroX Playground",
-  "description": "Explore player interfaces, playlist operations and source utilities using the real neiroX 0.4.0 API. Media playback is disabled by the Principia sandbox.",
+  "description": "Explore the real neiroX 0.4.0 player, local audio playback and source utilities. Local playback requires explicit permission; remote media is blocked.",
   "defaultPlugin": "neirox-player",
   "plugins": [
     {
@@ -37,6 +37,20 @@
           "viewport": {
             "preset": "desktop",
             "height": 520
+          }
+        },
+        {
+          "id": "local-music",
+          "label": "Import local music",
+          "description": "Choose local audio files, build a playlist and play using the real neiroX player. Requires explicit local audio permission.",
+          "group": "Getting started",
+          "order": 15,
+          "directory": ".principia/playground/neirox-player/examples/local-music",
+          "localAudio": true,
+          "autoRun": false,
+          "viewport": {
+            "preset": "desktop",
+            "height": 680
           }
         },
         {
