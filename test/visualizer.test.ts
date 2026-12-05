@@ -123,8 +123,9 @@ describe('minimal visualizer', () => {
 
   it('rebuilds native analysis when the reused audio element changes source', () => {
     const originalAudioContext = window.AudioContext;
+    const capturedTrack = { readyState: 'live', muted: false, stop: vi.fn() };
     const captureStream = vi.fn(() => ({
-      getAudioTracks: () => [{ readyState: 'live' }]
+      getAudioTracks: () => [capturedTrack]
     } as unknown as MediaStream));
     const audio = document.createElement('audio') as HTMLAudioElement & { captureStream: () => MediaStream };
     Object.defineProperty(audio, 'captureStream', { configurable: true, value: captureStream });
@@ -168,6 +169,14 @@ describe('minimal visualizer', () => {
       visualizer.update(state);
       expect(captureStream).toHaveBeenCalledTimes(1);
       expect(host.dataset.visualizerState).toBe('live');
+      capturedTrack.muted = true;
+      visualizer.update(state);
+      expect(host.dataset.visualizerState).toBe('unavailable');
+      expect(host.dataset.visualizerReason).toBe('capture-track-muted');
+      capturedTrack.muted = false;
+      visualizer.update(state);
+      expect(host.dataset.visualizerState).toBe('live');
+      expect(captureStream).toHaveBeenCalledTimes(1);
 
       audio.src = 'https://example.com/two.mp3';
       state = { ...state, track: { id: 'two', src: '/two.mp3', title: 'Two' }, currentIndex: 1 };

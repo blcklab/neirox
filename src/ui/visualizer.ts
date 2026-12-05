@@ -193,6 +193,9 @@ export class PlayerVisualizer {
   private motionQuery: MediaQueryList | null = null;
   private motionChangeHandler: ((event: MediaQueryListEvent) => void) | null = null;
   private visibilityHandler: (() => void) | null = null;
+  private activationHandler: (() => void) | null = null;
+  private analysisReason = '';
+  private resumePending = false;
   private spectrumLevels: number[] = [];
   private levelsLevels: number[] = [];
 
@@ -230,6 +233,17 @@ export class PlayerVisualizer {
       document.addEventListener('visibilitychange', this.visibilityHandler);
     }
 
+    this.activationHandler = () => {
+      if (this.state?.status !== 'playing') return;
+      // A previous resume promise can be pending until an actual user gesture.
+      const context = this.audioContext;
+      if (context?.state === 'suspended' && this.resumePending) {
+        void context.resume().catch(() => undefined);
+      }
+      this.update(this.state);
+    };
+    document.addEventListener('pointerdown', this.activationHandler, true);
+    document.addEventListener('keydown', this.activationHandler, true);
     this.resizeCanvas();
     this.syncHostState();
     this.update(this.player.getState());
@@ -244,6 +258,11 @@ export class PlayerVisualizer {
     this.motionChangeHandler = null;
     if (this.visibilityHandler && typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.visibilityHandler);
     this.visibilityHandler = null;
+    if (this.activationHandler) {
+      document.removeEventListener('pointerdown', this.activationHandler, true);
+      document.removeEventListener('keydown', this.activationHandler, true);
+    }
+    this.activationHandler = null;
     this.teardownAnalysis();
     this.canvas?.remove();
     this.canvas = null;
@@ -338,15 +357,16 @@ export class PlayerVisualizer {
     if (this.host) {
       this.host.hidden = state === 'disabled';
       this.host.dataset.visualizerState = state;
+      this.host.dataset.visualizerReason = state === 'unavailable' ? this.analysisReason : '';
       this.host.dataset.visualizer = this.config.type;
     }
   }
 
   private refreshLoop(): void {
-    this.stopLoop();
-    if (!this.config.enabled || this.reducedMotion || typeof requestAnimationFrame === 'undefined') return;
-    if (typeof document !== 'undefined' && document.hidden) return;
-    if (this.renderState !== 'live' && this.renderState !== 'ambient') return;
+    if (!this.config.enabled || this.reducedMotion || typeof requestAnimationFrame === 'undefined' ||
+        (typeof document !== 'undefined' && document.hidden) ||
+        (this.renderState !== 'live' && this.renderState !== 'ambient')) { this.stopLoop(); return; }
+    if (this.raf) return;
     const tick = () => {
       this.raf = 0;
       this.drawCurrentFrame();
@@ -365,13 +385,12 @@ export class PlayerVisualizer {
 
   private ensureAnalysis(): boolean {
     const audio = this.player.getAudioElement();
-    if (!audio || typeof window === 'undefined') return false;
+    if (!audio || typeof window === 'undefined') { this.analysisReason = 'no-audio'; return false; }
 
     const sourceKey = this.getMediaSourceKey(audio);
     const streamIsLive = this.mediaStream?.getAudioTracks().some((track) => track.readyState !== 'ended') ?? false;
     if (this.analyser && this.media === audio && this.analysisSourceKey === sourceKey && streamIsLive) {
-      if (this.audioContext?.state === 'suspended') void this.audioContext.resume().catch(() => undefined);
-      return true;
+      return this.analysisReady();
     }
 
     // Player reuses one <audio> element across tracks. captureStream() can keep a
@@ -381,12 +400,15 @@ export class PlayerVisualizer {
     const capturable = audio as CapturableAudioElement;
     const capture = capturable.captureStream ?? capturable.mozCaptureStream;
     const Context = window.AudioContext ?? (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!capture || !Context) return false;
+    if (!capture || !Context) { this.analysisReason = 'capture-unsupported'; return false; }
 
     try {
       const stream = capture.call(capturable);
-      if (stream.getAudioTracks().length === 0) return false;
+      if (stream.getAudioTracks().length === 0) { this.analysisReason = 'no-audio-track'; return false; }
+      // Record ownership immediately so an exception while connecting nodes cannot leak a context.
+      this.mediaStream = stream;
       const context = new Context();
+      this.audioContext = context;
       const source = context.createMediaStreamSource(stream);
       const analyser = context.createAnalyser();
       const silentGain = context.createGain();
@@ -407,12 +429,37 @@ export class PlayerVisualizer {
       this.analysisSourceKey = sourceKey;
       this.frequencyData = new Uint8Array(analyser.frequencyBinCount);
       this.timeData = new Uint8Array(analyser.fftSize);
-      if (context.state === 'suspended') void context.resume().catch(() => undefined);
-      return true;
+      return this.analysisReady();
     } catch {
       this.teardownAnalysis();
+      this.analysisReason = 'capture-failed';
       return false;
     }
+  }
+
+  private analysisReady(): boolean {
+    const context = this.audioContext;
+    if (!context) { this.analysisReason = 'no-context'; return false; }
+    if (context.state !== 'running') {
+      this.analysisReason = 'context-suspended';
+      if (!this.resumePending && context.state !== 'closed') {
+        this.resumePending = true;
+        void context.resume().catch(() => undefined).finally(() => {
+          if (this.audioContext === context) {
+            this.resumePending = false;
+            // A successful resume may arrive before another media event.
+            if (context.state === 'running' && this.state?.status === 'playing') this.update(this.state);
+          }
+        });
+      }
+      return false;
+    }
+    if (!this.mediaStream?.getAudioTracks().some(track => track.readyState !== 'ended' && !track.muted)) {
+      this.analysisReason = 'capture-track-muted';
+      return false;
+    }
+    this.analysisReason = '';
+    return true;
   }
 
   private teardownAnalysis(): void {
@@ -422,8 +469,10 @@ export class PlayerVisualizer {
     this.streamSource = null;
     this.analyser = null;
     this.silentGain = null;
+    for (const track of this.mediaStream?.getAudioTracks() ?? []) track.stop?.();
     this.mediaStream = null;
     this.media = null;
+    this.resumePending = false;
     this.analysisSourceKey = null;
     this.frequencyData = null;
     this.timeData = null;

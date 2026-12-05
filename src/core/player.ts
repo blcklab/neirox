@@ -731,6 +731,7 @@ export class Player {
     if (this.audio) return this.audio;
     if (typeof document === 'undefined') throw new Error('neirox requires a browser environment for playback.');
     const audio = document.createElement('audio');
+    if (this.config.audioCrossOrigin === 'anonymous') audio.crossOrigin = 'anonymous';
     audio.preload = this.config.preload ?? 'metadata';
     audio.volume = this.state.volume;
     audio.muted = this.state.muted;

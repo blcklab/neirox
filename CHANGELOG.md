@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.2
+
+- Add opt-in anonymous CORS for direct audio before source selection, improve capture readiness diagnostics, and retry suspended analysis on trusted input without rerouting audio.
+
 ## 0.5.1
 
 - Expose the existing visualizer through `mountPlayerVisualizer` in `neirox/ui` for custom interfaces. Playback ownership and source handling are unchanged.

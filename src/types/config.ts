@@ -122,6 +122,8 @@ export interface PlayerConfig {
   activePlaylistId?: string;
   autoplay?: boolean;
   preload?: 'none' | 'metadata' | 'auto';
+  /** Opt into anonymous CORS for direct media. The media server must permit the origin. Set before src. */
+  audioCrossOrigin?: 'anonymous';
   volume?: number;
   muted?: boolean;
   playbackRate?: number;
