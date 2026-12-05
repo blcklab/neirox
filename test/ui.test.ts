@@ -27,6 +27,77 @@ describe('PlayerUI', () => {
   });
 
 
+  it('reveals the volume panel on pointer hover without changing playback state', async () => {
+    const player = createPlayer({ playlist, target: '#mount', volume: .6, ui: { mode: 'bar' } });
+    await Promise.resolve();
+    const root = player.ui!.getElement()!;
+    const group = root.querySelector<HTMLElement>('.nx-volume-control')!;
+    const panel = group.querySelector<HTMLElement>('.nx-volume-panel')!;
+    const trigger = group.querySelector<HTMLButtonElement>('.nx-volume-trigger')!;
+    expect(panel.hidden).toBe(true);
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    group.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+    expect(panel.hidden).toBe(false);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    group.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+    expect(panel.hidden).toBe(true);
+    group.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'touch' }));
+    expect(panel.hidden).toBe(true);
+    expect(player.getState().muted).toBe(false);
+    expect(player.getState().volume).toBe(.6);
+    player.destroy();
+  });
+
+  it('supports tap-to-open, slider adjustment, mute, and outside dismissal', async () => {
+    const player = createPlayer({ playlist, target: '#mount', volume: .6, ui: { mode: 'card' } });
+    await Promise.resolve();
+    const root = player.ui!.getElement()!;
+    const group = root.querySelector<HTMLElement>('.nx-volume-control')!;
+    const panel = group.querySelector<HTMLElement>('.nx-volume-panel')!;
+    const trigger = group.querySelector<HTMLButtonElement>('.nx-volume-trigger')!;
+    const volume = group.querySelector<HTMLInputElement>('.nx-volume')!;
+    trigger.click();
+    expect(panel.hidden).toBe(false);
+    expect(player.getState().muted).toBe(false);
+    volume.value = '.35';
+    volume.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(player.getState().volume).toBe(.35);
+    group.querySelector<HTMLButtonElement>('button[aria-label="Mute"]')!.click();
+    expect(player.getState().muted).toBe(true);
+    expect(trigger.getAttribute('aria-label')).toBe('Volume controls (muted)');
+    group.querySelector<HTMLButtonElement>('button[aria-label="Unmute"]')!.click();
+    expect(player.getState().muted).toBe(false);
+    expect(player.getState().volume).toBe(.35);
+    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+    expect(panel.hidden).toBe(true);
+    trigger.click();
+    trigger.click();
+    expect(panel.hidden).toBe(true);
+    player.destroy();
+  });
+
+  it('reveals volume on keyboard focus, closes on Escape and resets on mode changes', async () => {
+    const player = createPlayer({ playlist, target: '#mount', ui: { mode: 'bar' } });
+    await Promise.resolve();
+    const ui = player.ui!;
+    const root = ui.getElement()!;
+    const trigger = root.querySelector<HTMLButtonElement>('.nx-volume-trigger')!;
+    const panel = root.querySelector<HTMLElement>('.nx-volume-panel')!;
+    trigger.focus();
+    expect(panel.hidden).toBe(false);
+    panel.querySelector<HTMLInputElement>('.nx-volume')!.focus();
+    panel.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(panel.hidden).toBe(true);
+    expect(document.activeElement).toBe(trigger);
+    trigger.click();
+    expect(panel.hidden).toBe(false);
+    ui.setMode('mini');
+    expect(root.querySelector('.nx-volume-control')).toBeNull();
+    ui.setMode('bar');
+    expect(root.querySelector<HTMLElement>('.nx-volume-panel')?.hidden).toBe(true);
+    player.destroy();
+  });
+
   it('uses SumiJS ASCII titles by default and can switch to plain text', async () => {
     const player = createPlayer({ playlist, target: '#mount', ui: { mode: 'bar', position: 'inline' } });
     await Promise.resolve();

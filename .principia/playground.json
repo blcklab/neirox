@@ -1,7 +1,7 @@
 {
   "$schema": "./schemas/v0.23/playground.schema.json",
   "title": "neiroX Playground",
-  "description": "Explore the real neiroX 0.4.0 player, local audio playback and source utilities. Local playback requires explicit permission; remote media is blocked.",
+  "description": "Explore the real neiroX 0.5.0 player, local audio playback and source utilities. Local playback requires explicit permission; remote media is blocked.",
   "defaultPlugin": "neirox-player",
   "plugins": [
     {
@@ -11,7 +11,7 @@
       "asset": {
         "provider": "jsdelivr-npm",
         "package": "neirox",
-        "version": "0.4.0",
+        "version": "0.5.0",
         "path": "dist/neirox.embed.js"
       },
       "imports": [
@@ -20,7 +20,7 @@
           "asset": {
             "provider": "jsdelivr-npm",
             "package": "neirox",
-            "version": "0.4.0",
+            "version": "0.5.0",
             "path": "dist/esm/core/index.js"
           }
         }
@@ -158,7 +158,7 @@
       "asset": {
         "provider": "jsdelivr-npm",
         "package": "neirox",
-        "version": "0.4.0",
+        "version": "0.5.0",
         "path": "dist/esm/core/index.js"
       },
       "imports": [
@@ -167,7 +167,7 @@
           "asset": {
             "provider": "jsdelivr-npm",
             "package": "neirox",
-            "version": "0.4.0",
+            "version": "0.5.0",
             "path": "dist/esm/utils/time.js"
           }
         }

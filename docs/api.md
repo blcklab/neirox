@@ -69,10 +69,11 @@ player.getQueue();
 player.getActiveSourceType();
 ```
 
-YouTube target and cleanup:
+External widget targets and cleanup:
 
 ```ts
 player.setYouTubeTarget(target);
+player.setSoundCloudTarget(target);
 player.destroy();
 ```
 

@@ -125,6 +125,8 @@ export class PlayerUI {
   private currentTimeEl: HTMLElement | null = null;
   private durationEl: HTMLElement | null = null;
   private volumeEl: HTMLInputElement | null = null;
+  private volumeButton: HTMLButtonElement | null = null;
+  private disposeVolumeControl: (() => void) | null = null;
   private muteButton: HTMLButtonElement | null = null;
   private shuffleButton: HTMLButtonElement | null = null;
   private loopButton: HTMLButtonElement | null = null;
@@ -162,6 +164,7 @@ export class PlayerUI {
     this.sourceSurfaceEl.hidden = true;
     this.sourceSurfaceEl.setAttribute('aria-label', 'External media player');
     this.player.setYouTubeTarget(this.sourceSurfaceEl);
+    this.player.setSoundCloudTarget(this.sourceSurfaceEl);
     this.visualizerSurfaceEl = document.createElement('div');
     this.visualizerSurfaceEl.className = 'nx-visualizer';
     this.visualizer.mount(this.visualizerSurfaceEl);
@@ -189,6 +192,7 @@ export class PlayerUI {
     this.titleOverflowRaf = 0;
     for (const off of this.unsubscribers.splice(0)) off();
     this.player.setYouTubeTarget(null);
+    this.player.setSoundCloudTarget(null);
     this.visualizer.unmount();
     this.root?.remove();
     this.root = null;
@@ -503,7 +507,14 @@ export class PlayerUI {
     this.clearRefs();
     // Keep interaction handles and the visualizer surface stable across mode/playlist re-renders.
     const stableHandles = [this.sourceSurfaceEl, this.visualizerSurfaceEl, this.dragHandleEl, ...this.resizeHandleEls].filter((node): node is HTMLElement => Boolean(node));
-    this.root.replaceChildren(...stableHandles);
+    // Removing and reinserting even the same iframe ancestor can reload its
+    // browsing context. Keep the external surface connected across renders.
+    for (const child of Array.from(this.root.children)) {
+      if (!stableHandles.includes(child as HTMLElement)) child.remove();
+    }
+    for (const handle of stableHandles) {
+      if (handle.parentElement !== this.root) this.root.appendChild(handle);
+    }
     this.lastState = null;
     this.root.dataset.mode = this.mode;
     this.root.dataset.minimized = String(this.minimized);
@@ -725,23 +736,7 @@ export class PlayerUI {
     const secondary = document.createElement('div');
     secondary.className = 'nx-secondary';
 
-    if (enabled.has('volume') && features.volume) {
-      const mute = this.actionButton('Mute', icon('volume'), () => this.player.setMuted(!this.player.getState().muted), (button) => this.muteButton = button);
-      const volume = document.createElement('input');
-      volume.className = 'nx-volume';
-      volume.type = 'range';
-      volume.min = '0';
-      volume.max = '1';
-      volume.step = '0.01';
-      volume.setAttribute('aria-label', 'Volume');
-      volume.addEventListener('input', () => {
-        const value = Number(volume.value);
-        volume.style.setProperty('--nx-volume-value', `${Math.max(0, Math.min(1, value)) * 100}%`);
-        this.player.setVolume(value);
-      });
-      this.volumeEl = volume;
-      secondary.append(mute, volume);
-    }
+    if (enabled.has('volume') && features.volume) secondary.appendChild(this.buildVolumeControl());
 
     if (enabled.has('playlist') && this.isPlaylistEnabled()) {
       secondary.appendChild(this.actionButton('Playlist', icon('list'), () => this.togglePlaylist(), (button) => this.playlistButton = button));
@@ -753,6 +748,100 @@ export class PlayerUI {
 
     if (secondary.childElementCount > 0) controls.appendChild(secondary);
     return controls;
+  }
+
+  private buildVolumeControl(): HTMLElement {
+    const group = document.createElement('div');
+    group.className = 'nx-volume-control';
+    const panel = document.createElement('div');
+    panel.className = 'nx-volume-panel';
+    panel.hidden = true;
+    panel.setAttribute('role', 'group');
+    panel.setAttribute('aria-label', 'Volume adjustment');
+    let pinned = false;
+    let hovered = false;
+    const trigger = this.actionButton('Volume controls', icon('volume'), () => {
+      if (pinned) close();
+      else { pinned = true; open(); }
+    });
+    trigger.classList.add('nx-volume-trigger');
+    trigger.setAttribute('aria-expanded', 'false');
+    this.volumeButton = trigger;
+
+    const mute = this.actionButton('Mute', icon('volume'), () => this.player.setMuted(!this.player.getState().muted), (button) => this.muteButton = button);
+    const volume = document.createElement('input');
+    volume.className = 'nx-volume';
+    volume.type = 'range';
+    volume.min = '0';
+    volume.max = '1';
+    volume.step = '0.01';
+    volume.setAttribute('aria-label', 'Volume');
+    volume.addEventListener('input', () => this.player.setVolume(Number(volume.value)));
+    this.volumeEl = volume;
+    panel.append(volume, mute);
+    group.append(trigger, panel);
+
+    // The player clips its contents. Keep the panel inside the player, on the
+    // side with enough room, without changing the size of the control row.
+    const place = () => {
+      const bounds = this.root?.getBoundingClientRect();
+      if (!bounds || bounds.width <= 0) return;
+      const anchor = group.getBoundingClientRect();
+      const left = Math.max(0, anchor.left - bounds.left - 6);
+      const right = Math.max(0, bounds.right - anchor.right - 6);
+      const useRight = left < 148 && right > left;
+      group.dataset.volumeSide = useRight ? 'right' : 'left';
+      panel.style.maxWidth = `${Math.min(148, Math.floor(useRight ? right : left))}px`;
+    };
+    const open = () => {
+      place();
+      panel.hidden = false;
+      trigger.setAttribute('aria-expanded', 'true');
+    };
+    const close = () => {
+      pinned = false;
+      panel.hidden = true;
+      trigger.setAttribute('aria-expanded', 'false');
+    };
+    group.addEventListener('pointerenter', (event) => {
+      if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+      hovered = true;
+      open();
+    });
+    group.addEventListener('pointerleave', (event) => {
+      if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+      hovered = false;
+      if (!pinned && !panel.contains(document.activeElement) && !trigger.matches(':focus-visible')) close();
+    });
+    group.addEventListener('focusin', open);
+    group.addEventListener('focusout', (event) => {
+      if (!(event.relatedTarget instanceof Node) || !group.contains(event.relatedTarget)) {
+        if (!hovered || pinned) close();
+      }
+    });
+    group.addEventListener('keydown', (event) => {
+      // Let native button activation win over the player's global Space shortcut.
+      if (event.key === ' ' && (event.target === trigger || event.target === mute)) {
+        event.stopPropagation();
+        return;
+      }
+      if (event.key !== 'Escape' || panel.hidden) return;
+      event.preventDefault();
+      event.stopPropagation();
+      trigger.focus();
+      close();
+    });
+    const outside = (event: PointerEvent) => {
+      if (!(event.target instanceof Node) || !group.contains(event.target)) close();
+    };
+    const resize = () => { if (!panel.hidden) place(); };
+    document.addEventListener('pointerdown', outside);
+    window.addEventListener('resize', resize);
+    this.disposeVolumeControl = () => {
+      document.removeEventListener('pointerdown', outside);
+      window.removeEventListener('resize', resize);
+    };
+    return group;
   }
 
   private buildProgress(showTime: boolean): HTMLElement {
@@ -1163,13 +1252,19 @@ export class PlayerUI {
     if (progressChanged && this.durationEl) this.durationEl.textContent = formatTime(state.duration);
 
     if (volumeChanged && this.volumeEl) {
-      if (document.activeElement !== this.volumeEl) this.volumeEl.value = String(state.volume);
+      this.volumeEl.value = String(state.volume);
       this.volumeEl.style.setProperty('--nx-volume-value', `${Math.max(0, Math.min(1, state.volume)) * 100}%`);
+    }
+
+    if (volumeChanged && this.volumeButton) {
+      this.volumeButton.innerHTML = icon(state.muted || state.volume === 0 ? 'muted' : 'volume');
+      this.volumeButton.setAttribute('aria-label', state.muted ? 'Volume controls (muted)' : 'Volume controls');
     }
 
     if (volumeChanged && this.muteButton) {
       this.muteButton.innerHTML = icon(state.muted || state.volume === 0 ? 'muted' : 'volume');
       this.muteButton.setAttribute('aria-label', state.muted ? 'Unmute' : 'Mute');
+      this.muteButton.setAttribute('aria-pressed', String(state.muted));
     }
 
     if (shuffleChanged && this.shuffleButton) {
@@ -1203,10 +1298,11 @@ export class PlayerUI {
 
   private updateSourceSurface(): void {
     if (!this.sourceSurfaceEl || !this.root) return;
-    const youtube = this.player.getActiveSourceType() === 'youtube';
-    this.sourceSurfaceEl.hidden = !youtube;
-    this.root.dataset.source = youtube ? 'youtube' : 'audio';
-    this.root.dataset.youtube = String(youtube);
+    const source = this.player.getActiveSourceType() ?? 'audio';
+    this.sourceSurfaceEl.hidden = source === 'audio';
+    this.root.dataset.source = source;
+    this.root.dataset.youtube = String(source === 'youtube');
+    this.root.dataset.soundcloud = String(source === 'soundcloud');
   }
 
   private renderPlaylist(): void {
@@ -1723,6 +1819,9 @@ export class PlayerUI {
   }
 
   private clearRefs(): void {
+    this.disposeVolumeControl?.();
+    this.disposeVolumeControl = null;
+    this.volumeButton = null;
     this.artworkEl = this.titleEl = this.titleAccessibleEl = this.artistEl = this.currentTimeEl = this.durationEl = this.playlistEl = null;
     this.playButton = this.progressEl = this.volumeEl = this.muteButton = this.shuffleButton = this.loopButton = this.playlistButton = this.expandButton = null;
   }

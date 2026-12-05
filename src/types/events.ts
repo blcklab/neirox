@@ -1,3 +1,4 @@
+import type { TrackSourceType } from './source.js';
 import type { PlaylistData, Track } from './track.js';
 import type { LoopMode, PlayerError, PlayerState } from './state.js';
 
@@ -19,7 +20,7 @@ export interface PlayerEventMap {
   seeking: { currentTime: number; track: Track | null };
   seeked: { currentTime: number; track: Track | null };
   trackchange: { track: Track; index: number };
-  sourcechange: { track: Track; type: 'audio' | 'youtube' };
+  sourcechange: { track: Track; type: TrackSourceType };
   playlistchange: { playlist: PlaylistData };
   playlistschange: { playlists: readonly PlaylistData[]; activePlaylistId: string | null };
   activeplaylistchange: { playlist: PlaylistData; previousPlaylistId: string | null };

@@ -18,6 +18,7 @@ interface ResolvedVisualizerConfig {
   intensity: number;
   smoothing: number;
   youtubeFallback: 'ambient' | 'none';
+  soundcloudFallback: 'ambient' | 'none';
 }
 
 const DEFAULT_CONFIG: ResolvedVisualizerConfig = {
@@ -25,7 +26,8 @@ const DEFAULT_CONFIG: ResolvedVisualizerConfig = {
   type: 'line',
   intensity: 0.68,
   smoothing: 0.72,
-  youtubeFallback: 'ambient'
+  youtubeFallback: 'ambient',
+  soundcloudFallback: 'ambient'
 };
 
 const clamp01 = (value: number, fallback: number): number => {
@@ -42,7 +44,8 @@ function resolveConfig(input: PlayerVisualizerInput | undefined): ResolvedVisual
     type: input.type ?? DEFAULT_CONFIG.type,
     intensity: clamp01(input.intensity ?? DEFAULT_CONFIG.intensity, DEFAULT_CONFIG.intensity),
     smoothing: clamp01(input.smoothing ?? DEFAULT_CONFIG.smoothing, DEFAULT_CONFIG.smoothing),
-    youtubeFallback: input.youtubeFallback ?? DEFAULT_CONFIG.youtubeFallback
+    youtubeFallback: input.youtubeFallback ?? DEFAULT_CONFIG.youtubeFallback,
+    soundcloudFallback: input.soundcloudFallback ?? DEFAULT_CONFIG.soundcloudFallback
   };
 }
 
@@ -281,11 +284,11 @@ export class PlayerVisualizer {
     }
 
     const sourceType = this.player.getActiveSourceType();
-    if (sourceType === 'youtube') {
+    if (sourceType === 'youtube' || sourceType === 'soundcloud') {
       // Native analysis belongs to the audio backend only. Release it while the
       // iframe backend is active so returning to audio always starts fresh.
       if (this.analyser || this.mediaStream) this.teardownAnalysis();
-      if (this.config.youtubeFallback === 'none') {
+      if ((sourceType === 'soundcloud' ? this.config.soundcloudFallback : this.config.youtubeFallback) === 'none') {
         this.setRenderState('disabled');
         this.stopLoop();
         this.clearCanvas();

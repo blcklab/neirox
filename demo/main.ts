@@ -64,13 +64,25 @@ const playlists = {
     {
       id: 'external',
       title: 'External Sources',
-      description: 'YouTube through the official IFrame API.',
+      description: 'Official YouTube and SoundCloud widgets, plus native audio.',
       tracks: [
         {
           id: 'youtube-demo',
           src: 'https://www.youtube.com/watch?v=M7lc1UVf-VE',
           title: 'YouTube IFrame API Demo',
           artist: 'YouTube Developers'
+        },
+        {
+          id: 'soundcloud-demo',
+          src: 'https://soundcloud.com/go0501/flight-tristam-braken-remix',
+          title: 'Flight - Tristam & Braken (Remix)',
+          artist: 'go0501'
+        },
+        {
+          id: 'external-audio-demo',
+          src: '/audio/neirox-demo-1.mp3',
+          title: 'Night Drive',
+          artist: 'Demo Artist'
         }
       ]
     }
@@ -91,7 +103,7 @@ const player = createPlayer({
     minimizable: true,
     expandedMode: 'full',
     theme: 'auto',
-    visualizer: { enabled: true, type: 'line', intensity: 0.78, smoothing: 0.72, youtubeFallback: 'ambient' },
+    visualizer: { enabled: true, type: 'line', intensity: 0.78, smoothing: 0.72, youtubeFallback: 'ambient', soundcloudFallback: 'ambient' },
     titleStyle: 'sumi',
     sumi: {
       layout: 'full',

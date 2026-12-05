@@ -13,7 +13,8 @@ import type {
   PlaylistSelectionOptions,
   RssLoadOptions,
   ExternalPlaylistSource,
-  Track
+  Track,
+  TrackSourceType
 } from '../types/index.js';
 import { PlayerQueue } from './queue.js';
 import { PlaylistCollection } from './playlists.js';
@@ -22,6 +23,8 @@ import { PlayerMediaSession } from './media-session.js';
 import { getTrackSourceType } from '../types/source.js';
 import { applyRssProxy, parseRssPlaylist } from '../sources/rss.js';
 import { YouTubePlayback } from '../sources/youtube.js';
+import { SoundCloudPlayback } from '../sources/soundcloud.js';
+import type { ExternalPlayback, ExternalPlaybackCallbacks } from '../sources/playback.js';
 
 const DEFAULT_STATE: PlayerState = Object.freeze({
   status: 'idle',
@@ -49,7 +52,10 @@ export class Player {
   private audio: HTMLAudioElement | null = null;
   private youtube: YouTubePlayback | null = null;
   private youtubeTarget: HTMLElement | null = null;
-  private playbackKind: 'audio' | 'youtube' = 'audio';
+  private soundcloud: SoundCloudPlayback | null = null;
+  private soundcloudTarget: HTMLElement | null = null;
+  private playbackKind: TrackSourceType = 'audio';
+  private previousRate = 1;
   private destroyed = false;
   private loadToken = 0;
   private pendingSeekTime: number | null = null;
@@ -245,7 +251,19 @@ export class Player {
     this.youtube?.setTarget(this.youtubeTarget);
   }
 
-  getActiveSourceType(): 'audio' | 'youtube' | null {
+  setSoundCloudTarget(target: string | HTMLElement | null): void {
+    const previousTarget = this.soundcloudTarget;
+    this.soundcloudTarget = typeof target === 'string' ? (typeof document !== 'undefined' ? document.querySelector<HTMLElement>(target) : null) : target;
+    // A widget cannot safely be reparented. The next play recreates it.
+    if (this.soundcloud && previousTarget !== this.soundcloudTarget) {
+      ++this.loadToken;
+      this.soundcloud.destroy();
+      this.soundcloud = null;
+      if (this.state.track && this.playbackKind === 'soundcloud') this.setState({ status: 'paused' });
+    }
+  }
+
+  getActiveSourceType(): TrackSourceType | null {
     return this.state.track ? getTrackSourceType(this.state.track) : null;
   }
 
@@ -309,6 +327,9 @@ export class Player {
     const next = this.playlistCollection.getActive();
     if (!next) {
       this.pauseActiveBackend();
+      ++this.loadToken;
+      this.soundcloud?.destroy();
+      this.soundcloud = null;
       this.playlist = null;
       this.queue.clear();
       this.setState({ status: 'idle', track: null, currentIndex: -1, currentTime: 0, duration: 0, buffered: 0 });
@@ -328,11 +349,27 @@ export class Player {
     const token = ++this.loadToken;
     this.pendingSeekTime = null;
     const kind = getTrackSourceType(track);
+    const previousKind = this.playbackKind;
+    this.playbackKind = kind;
+    // SoundCloud is isolated per track. Remove its widget before publishing the new state.
+    this.soundcloud?.destroy();
+    this.soundcloud = null;
+    if (kind !== 'youtube' && this.youtube) {
+      if (kind === 'soundcloud' || this.state.status === 'loading') {
+        this.youtube.destroy();
+        this.youtube = null;
+      } else this.youtube.pause();
+    }
+    if (kind !== 'audio') this.audio?.pause();
+    if (kind === 'soundcloud' && previousKind !== 'soundcloud') this.previousRate = this.state.playbackRate;
+    const playbackRate = kind === 'soundcloud' ? 1 : previousKind === 'soundcloud' ? this.previousRate : this.state.playbackRate;
+    if (this.audio && this.audio.playbackRate !== playbackRate) this.audio.playbackRate = playbackRate;
     const index = this.queue.getTracks().findIndex((item) => item.id === track.id);
     if (index >= 0) this.queue.setCurrentIndex(index);
 
     this.clearErrorAndSet({
       status: 'loading',
+      playbackRate,
       track,
       currentTime: 0,
       duration: Number.isFinite(track.duration) ? track.duration ?? 0 : 0,
@@ -343,26 +380,28 @@ export class Player {
     this.emitter.emit('trackchange', { track, index: this.queue.getCurrentIndex() });
     this.emitter.emit('sourcechange', { track, type: kind });
     this.mediaSession?.setTrack(track);
+    if (token !== this.loadToken || this.destroyed) return;
 
-    if (kind === 'youtube') {
-      this.playbackKind = 'youtube';
-      this.audio?.pause();
+    if (kind !== 'audio') {
       try {
-        const youtube = this.ensureYouTube();
-        await youtube.load(track);
-        youtube.setVolume(this.state.volume);
-        youtube.setMuted(this.state.muted);
-        youtube.setPlaybackRate(this.state.playbackRate);
+        const backend = kind === 'youtube' ? this.ensureYouTube() : this.ensureSoundCloud(token);
+        // Settings are cached by SoundCloud even before READY.
+        backend.setVolume(this.state.volume);
+        backend.setMuted(this.state.muted);
+        await backend.load(track);
+        if (token !== this.loadToken || this.destroyed) return;
+        backend.setVolume(this.state.volume);
+        backend.setMuted(this.state.muted);
+        backend.setPlaybackRate(this.state.playbackRate);
       } catch (cause) {
-        if (token !== this.loadToken) return;
-        this.fail({ code: 'SOURCE_ERROR', message: `Failed to load YouTube track: ${track.title}`, track, cause });
+        if (token !== this.loadToken || this.destroyed) return;
+        if (kind === 'soundcloud') { this.activeExternal()?.destroy(); this.soundcloud = null; }
+        this.fail({ code: 'SOURCE_ERROR', message: `Failed to load ${kind === 'youtube' ? 'YouTube' : 'SoundCloud'} track: ${track.title}${cause instanceof Error ? ` (${cause.message})` : ''}`, track, cause });
       }
       this.persist();
       return;
     }
 
-    this.playbackKind = 'audio';
-    this.youtube?.pause();
     const audio = this.ensureAudio();
     audio.src = track.source?.type === 'audio' && track.source.url ? track.source.url : track.src;
     audio.preload = this.config.preload ?? 'metadata';
@@ -383,13 +422,24 @@ export class Player {
       await this.load(track);
     }
 
-    if (this.playbackKind === 'youtube') {
+    if (this.playbackKind !== 'audio') {
+      if (this.playbackKind === 'soundcloud' && !this.soundcloud && this.state.track) {
+        const retryToken = this.loadToken + 1;
+        const position = this.state.currentTime;
+        await this.load(this.state.track);
+        if (retryToken !== this.loadToken || this.destroyed || !this.soundcloud) return;
+        if (position > 0) this.seek(position);
+      }
+      const token = this.loadToken;
       try {
-        await this.ensureYouTube().play();
+        const backend = this.playbackKind === 'youtube' ? this.ensureYouTube() : this.activeExternal();
+        if (!backend) return;
+        await backend.play();
       } catch (cause) {
+        if (token !== this.loadToken || this.destroyed) return;
         this.fail({
           code: 'SOURCE_ERROR',
-          message: cause instanceof Error ? cause.message : 'YouTube playback failed.',
+          message: cause instanceof Error ? cause.message : 'External playback failed.',
           ...(this.state.track ? { track: this.state.track } : {}),
           cause
         });
@@ -415,7 +465,7 @@ export class Player {
 
   pause(): void {
     if (this.destroyed) return;
-    if (this.playbackKind === 'youtube') this.youtube?.pause();
+    if (this.playbackKind !== 'audio') this.activeExternal()?.pause();
     else this.audio?.pause();
     if (this.state.track && this.state.status !== 'ended') this.setState({ status: 'paused' });
     this.persist();
@@ -429,7 +479,7 @@ export class Player {
   stop(): void {
     if (this.destroyed) return;
     this.pendingSeekTime = null;
-    if (this.playbackKind === 'youtube') this.youtube?.stop();
+    if (this.playbackKind !== 'audio') this.activeExternal()?.stop();
     else {
       this.audio?.pause();
       if (this.audio) this.audio.currentTime = 0;
@@ -446,8 +496,9 @@ export class Player {
     const wasPlaying = this.state.status === 'playing';
     const track = this.queue.setCurrentIndex(index);
     if (!track) return;
+    const token = this.loadToken + 1;
     await this.load(track);
-    if (wasPlaying) await this.play();
+    if (wasPlaying && token === this.loadToken && !this.destroyed && this.state.status !== 'error') await this.play();
   }
 
   async previous(): Promise<void> {
@@ -466,8 +517,9 @@ export class Player {
     const wasPlaying = this.state.status === 'playing';
     const track = this.queue.setCurrentIndex(index);
     if (!track) return;
+    const token = this.loadToken + 1;
     await this.load(track);
-    if (wasPlaying) await this.play();
+    if (wasPlaying && token === this.loadToken && !this.destroyed && this.state.status !== 'error') await this.play();
   }
 
   seek(seconds: number): void {
@@ -475,8 +527,8 @@ export class Player {
     const duration = this.getDuration();
     const target = clamp(Number.isFinite(seconds) ? seconds : 0, 0, duration > 0 ? duration : Number.MAX_SAFE_INTEGER);
 
-    if (this.playbackKind === 'youtube') {
-      this.youtube?.seek(target);
+    if (this.playbackKind !== 'audio') {
+      this.activeExternal()?.seek(target);
       this.setState({ currentTime: target });
       this.emitter.emit('seek', { currentTime: target, track: this.state.track });
       this.emitter.emit('seeked', { currentTime: target, track: this.state.track });
@@ -500,6 +552,7 @@ export class Player {
     const next = clamp(volume, 0, 1);
     if (this.audio) this.audio.volume = next;
     this.youtube?.setVolume(next);
+    this.soundcloud?.setVolume(next);
     this.setState({ volume: next });
     this.emitter.emit('volumechange', { volume: next, muted: this.state.muted });
     this.persist();
@@ -508,6 +561,7 @@ export class Player {
   setMuted(muted: boolean): void {
     if (this.audio) this.audio.muted = muted;
     this.youtube?.setMuted(muted);
+    this.soundcloud?.setMuted(muted);
     this.setState({ muted });
     this.emitter.emit('volumechange', { volume: this.state.volume, muted });
     this.persist();
@@ -517,7 +571,7 @@ export class Player {
   unmute(): void { this.setMuted(false); }
 
   setPlaybackRate(rate: number): void {
-    if (!Number.isFinite(rate) || rate <= 0) return;
+    if (!Number.isFinite(rate) || rate <= 0 || this.playbackKind === 'soundcloud') return;
     if (this.audio) this.audio.playbackRate = rate;
     this.youtube?.setPlaybackRate(rate);
     this.setState({ playbackRate: rate });
@@ -541,8 +595,9 @@ export class Player {
     const current = this.queue.setCurrentById(id);
     if (!current) return;
     const wasPlaying = this.state.status === 'playing';
+    const token = this.loadToken + 1;
     await this.load(current);
-    if (wasPlaying) await this.play();
+    if (wasPlaying && token === this.loadToken && !this.destroyed && this.state.status !== 'error') await this.play();
   }
 
   getState(): PlayerState { return this.state; }
@@ -551,7 +606,7 @@ export class Player {
   getPlaylists(): readonly PlaylistData[] { return this.playlistCollection.getAll(); }
   getActivePlaylistId(): string | null { return this.playlistCollection.getActiveId(); }
   getQueue(): readonly Track[] { return this.queue.getTracks(); }
-  /** Native audio element for browser integrations. YouTube playback does not use it. */
+  /** Native audio element for browser integrations. Iframe playback does not use it. */
   getAudioElement(): HTMLAudioElement | null { return this.audio; }
 
   destroy(): void {
@@ -569,6 +624,9 @@ export class Player {
     this.youtube?.destroy();
     this.youtube = null;
     this.youtubeTarget = null;
+    this.soundcloud?.destroy();
+    this.soundcloud = null;
+    this.soundcloudTarget = null;
     if (this.keyboardHandler && typeof document !== 'undefined') document.removeEventListener('keydown', this.keyboardHandler);
     this.keyboardHandler = null;
     this.mediaSession?.destroy();
@@ -583,9 +641,31 @@ export class Player {
       throw new Error('YouTube sources are disabled in PlayerConfig.sources.');
     }
     const sourceConfig = this.config.sources?.youtube || {};
-    this.youtube = new YouTubePlayback(sourceConfig, {
+    this.youtube = new YouTubePlayback(sourceConfig, this.externalCallbacks('youtube'));
+    this.youtube.setTarget(this.youtubeTarget ?? sourceConfig.target ?? null);
+    return this.youtube;
+  }
+
+  private ensureSoundCloud(token: number): SoundCloudPlayback {
+    if (this.soundcloud) return this.soundcloud;
+    if (this.config.sources === false || this.config.sources?.soundcloud === false || this.config.sources?.soundcloud?.enabled === false) {
+      throw new Error('SoundCloud sources are disabled in PlayerConfig.sources.');
+    }
+    const sourceConfig = this.config.sources?.soundcloud || {};
+    this.soundcloud = new SoundCloudPlayback(sourceConfig, this.externalCallbacks('soundcloud', token));
+    this.soundcloud.setTarget(this.soundcloudTarget);
+    return this.soundcloud;
+  }
+
+  private activeExternal(): ExternalPlayback | null {
+    return this.playbackKind === 'youtube' ? this.youtube : this.playbackKind === 'soundcloud' ? this.soundcloud : null;
+  }
+
+  private externalCallbacks(kind: 'youtube' | 'soundcloud', token?: number): ExternalPlaybackCallbacks {
+    const active = () => !this.destroyed && this.playbackKind === kind && (token === undefined || token === this.loadToken) && Boolean(this.state.track);
+    return {
       ready: (duration) => {
-        if (this.playbackKind !== 'youtube' || !this.state.track) return;
+        if (!active() || !this.state.track) return;
         const shouldSignalReady = this.state.status === 'loading' || this.state.status === 'buffering';
         const resolvedDuration = duration || this.state.track.duration || this.state.duration;
         this.setState({ duration: resolvedDuration, ...(shouldSignalReady ? { status: 'ready' as const } : {}) });
@@ -597,25 +677,25 @@ export class Player {
         this.emitter.emit('durationchange', { duration: resolvedDuration, track: this.state.track });
       },
       play: () => {
-        if (this.playbackKind !== 'youtube' || !this.state.track) return;
-        this.setState({ status: 'playing' });
+        if (!active() || !this.state.track) return;
+        this.clearErrorAndSet({ status: 'playing' });
         this.mediaSession?.setPlaybackState('playing');
         this.emitter.emit('play', { track: this.state.track });
         this.emitter.emit('playing', { track: this.state.track });
       },
       pause: () => {
-        if (this.playbackKind !== 'youtube' || !this.state.track || this.state.status === 'ended') return;
+        if (!active() || !this.state.track || this.state.status === 'ended') return;
         this.setState({ status: 'paused' });
         this.mediaSession?.setPlaybackState('paused');
         this.emitter.emit('pause', { track: this.state.track });
       },
       buffering: () => {
-        if (this.playbackKind !== 'youtube' || !this.state.track) return;
+        if (!active() || !this.state.track) return;
         this.setState({ status: 'buffering' });
         this.emitter.emit('buffering', { track: this.state.track });
       },
       time: (currentTime, duration, buffered) => {
-        if (this.playbackKind !== 'youtube') return;
+        if (!active()) return;
         const resolvedDuration = duration || this.state.track?.duration || this.state.duration;
         this.setState({ currentTime, duration: resolvedDuration, buffered });
         this.mediaSession?.setPosition(currentTime, resolvedDuration, this.state.playbackRate);
@@ -623,15 +703,15 @@ export class Player {
         this.emitter.emit('progress', { buffered, duration: resolvedDuration, track: this.state.track });
       },
       ended: () => {
-        if (this.playbackKind === 'youtube') void this.handleEnded();
+        if (active()) void this.handleEnded();
       },
       ratechange: (rate) => {
-        if (this.playbackKind !== 'youtube' || !Number.isFinite(rate) || rate <= 0) return;
+        if (!active() || !Number.isFinite(rate) || rate <= 0) return;
         this.setState({ playbackRate: rate });
         this.emitter.emit('ratechange', { playbackRate: rate });
       },
       error: (code, message) => {
-        if (this.playbackKind !== 'youtube') return;
+        if (!active()) return;
         this.fail({
           code: code === 'AUTOPLAY_BLOCKED' ? 'PLAYBACK_BLOCKED' : 'SOURCE_ERROR',
           message,
@@ -639,13 +719,11 @@ export class Player {
         });
         if (this.config.skipOnError && code !== 'AUTOPLAY_BLOCKED') void this.next();
       }
-    });
-    this.youtube.setTarget(this.youtubeTarget ?? sourceConfig.target ?? null);
-    return this.youtube;
+    };
   }
 
   private pauseActiveBackend(): void {
-    if (this.playbackKind === 'youtube') this.youtube?.pause();
+    if (this.playbackKind !== 'audio') this.activeExternal()?.pause();
     else this.audio?.pause();
   }
 
@@ -778,8 +856,9 @@ export class Player {
     }
     const next = this.queue.setCurrentIndex(index);
     if (!next) return;
+    const token = this.loadToken + 1;
     await this.load(next);
-    await this.play();
+    if (token === this.loadToken && !this.destroyed && this.state.status !== 'error') await this.play();
   }
 
   private async resolvePlaylist(input: PlaylistData | string): Promise<PlaylistData | null> {
@@ -821,6 +900,10 @@ export class Player {
     this.emitter.emit('playlistchange', { playlist });
 
     if (!playlist.tracks.length) {
+      this.pauseActiveBackend();
+      ++this.loadToken;
+      this.soundcloud?.destroy();
+      this.soundcloud = null;
       this.setState({ status: 'idle', track: null, currentIndex: -1, currentTime: 0, duration: 0, buffered: 0 });
       return;
     }
@@ -917,8 +1000,8 @@ export class Player {
   }
 
   private getDuration(): number {
-    if (this.playbackKind === 'youtube') {
-      const value = this.youtube?.getDuration();
+    if (this.playbackKind !== 'audio') {
+      const value = this.activeExternal()?.getDuration();
       if (typeof value === 'number' && Number.isFinite(value) && value > 0) return value;
     } else {
       const value = this.audio?.duration;

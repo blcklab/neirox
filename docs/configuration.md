@@ -59,6 +59,10 @@ ui: {
 }
 ```
 
+## Volume control
+
+Layouts with the volume feature enabled show a single speaker icon. Hover over it, focus it with the keyboard, or tap it to reveal the volume slider and mute button. Click or tap the speaker to keep the panel open; click again, tap outside, or press Escape to close it. Leaving the control closes an unpinned panel unless it still has keyboard focus. The slider uses the existing player volume state and does not move the progress bar. On touch devices, tapping is sufficient; hover is not required.
+
 ## Visualizer
 
 Use `true`, one of `line`, `spectrum`, `levels`, or `pulse`, or a full config object:
@@ -70,12 +74,13 @@ ui: {
     type: 'line',
     intensity: 0.68,
     smoothing: 0.72,
-    youtubeFallback: 'ambient'
+    youtubeFallback: 'ambient',
+    soundcloudFallback: 'ambient'
   }
 }
 ```
 
-Use `visualizer: true` for the default `line` renderer. Direct audio and RSS tracks can use real analyzer data when the browser exposes it. YouTube uses the configured ambient fallback because the iframe API does not expose decoded audio samples.
+Use `visualizer: true` for the default `line` renderer. Direct audio and RSS tracks can use real analyzer data when the browser exposes it. YouTube and SoundCloud use the configured ambient fallback because the iframe API does not expose decoded audio samples.
 
 ## Minimize
 

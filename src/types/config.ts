@@ -21,6 +21,8 @@ export interface PlayerVisualizerConfig {
   smoothing?: number;
   /** YouTube has no decoded sample access; use ambient state motion or hide the visualizer. */
   youtubeFallback?: PlayerVisualizerYouTubeFallback;
+  /** SoundCloud widgets expose no decoded samples. Defaults to ambient. */
+  soundcloudFallback?: PlayerVisualizerYouTubeFallback;
 }
 export type PlayerVisualizerInput = boolean | PlayerVisualizerType | PlayerVisualizerConfig;
 

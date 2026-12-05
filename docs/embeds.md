@@ -3,7 +3,7 @@
 Use the standalone browser bundle when you do not want a build step.
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/neirox@0.4.0/dist/neirox.embed.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/neirox@0.5.0/dist/neirox.embed.js"></script>
 ```
 
 ## Load a playlist file

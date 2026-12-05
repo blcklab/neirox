@@ -1,7 +1,7 @@
 {
   "name": "neirox",
-  "version": "0.4.0",
-  "description": "neiroX — framework-agnostic TypeScript media player with multiple playlists, direct audio, YouTube playback, RSS/podcast feeds, and an optional minimalist audio visualizer.",
+  "version": "0.5.0",
+  "description": "neiroX — framework-agnostic TypeScript media player with multiple playlists, direct audio, YouTube and SoundCloud playback, RSS/podcast feeds, and an optional minimalist audio visualizer.",
   "repository": {
     "type": "git",
     "url": "https://github.com/blcklab/neirox"
@@ -95,6 +95,7 @@
     "html-audio",
     "ascii-art",
     "youtube-player",
+    "soundcloud",
     "rss",
     "podcast"
   ],

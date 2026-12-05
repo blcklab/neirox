@@ -2,7 +2,7 @@
 
 A small, framework-agnostic media player for the web.
 
-neiroX plays regular audio files, YouTube videos, and RSS/Atom podcast feeds. It also supports multiple playlists, a built-in UI, a headless core, and a no-build Web Component.
+neiroX plays regular audio files, YouTube videos, SoundCloud tracks, and RSS/Atom podcast feeds. It also supports multiple playlists, a built-in UI, a headless core, and a no-build Web Component.
 
 ## Install
 
@@ -54,6 +54,20 @@ Use a regular YouTube URL as the track `src`. neiroX detects it automatically an
 }
 ```
 
+## SoundCloud
+
+Use a public individual track permalink as `src`. neiroX loads the official visible SoundCloud widget only when needed, with no API credentials or extra npm dependency.
+
+```ts
+{
+  id: 'soundcloud-1',
+  title: 'My SoundCloud Track',
+  src: 'https://soundcloud.com/artist/track'
+}
+```
+
+Replace the example URL with an embeddable track. Direct audio, YouTube and SoundCloud tracks can share a playlist. SoundCloud does not support playback-rate control or audio-reactive visualization through its widget. See [sources](docs/sources.md) for details.
+
 ## RSS and podcasts
 
 Load a feed and neiroX will turn its audio enclosures into a normal playlist:
@@ -74,7 +88,7 @@ ui: {
 }
 ```
 
-Direct audio and RSS tracks use real samples when the browser exposes them. YouTube uses an explicitly non-reactive ambient fallback instead of fake frequency data.
+Direct audio and RSS tracks use real samples when the browser exposes them. YouTube and SoundCloud use an explicitly non-reactive ambient fallback instead of fake frequency data.
 
 ## Multiple playlists
 
@@ -111,7 +125,7 @@ const player = createPlayer({
 ## No-build embed
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/neirox@0.4.0/dist/neirox.embed.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/neirox@0.5.0/dist/neirox.embed.js"></script>
 
 <neirox-player
   src="/playlist.json"
@@ -126,7 +140,7 @@ const player = createPlayer({
 
 - [Getting started](docs/getting-started.md)
 - [Playlists](docs/playlists.md)
-- [Audio, YouTube, and RSS](docs/sources.md)
+- [Audio, YouTube, SoundCloud, and RSS](docs/sources.md)
 - [Visualizer](docs/visualizer.md)
 - [Configuration](docs/configuration.md)
 - [Web Component and embeds](docs/embeds.md)

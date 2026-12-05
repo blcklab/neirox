@@ -428,7 +428,30 @@
 }
 
 .nx-progress { width: 100%; min-width: 70px; }
-.nx-volume { width: 78px; }
+/* The volume trigger occupies one control slot; the slider overlays adjacent
+   space only while adjusting. This also works on touch screens. */
+.nx-volume-control { position: relative; display: flex; flex: 0 0 auto; }
+.nx-volume-panel {
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  width: 148px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: 1px solid var(--player-border);
+  border-radius: var(--player-control-radius);
+  color: var(--player-text);
+  background: color-mix(in srgb, var(--player-background) 98%, var(--player-text) 2%);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, .16);
+}
+.nx-volume-panel[hidden] { display: none; }
+.nx-volume-control[data-volume-side="right"] .nx-volume-panel { right: auto; left: 100%; }
+.nx-volume { width: 100%; min-width: 0; flex: 1 1 0; }
+.nx-volume-panel .nx-volume { height: 30px; }
 
 .nx-progress::-webkit-slider-runnable-track,
 .nx-volume::-webkit-slider-runnable-track {
@@ -769,7 +792,6 @@
 .nx-player[data-mode="mini"] .nx-primary { justify-content: flex-end; }
 .nx-player[data-mode="mini"] .nx-secondary { justify-content: flex-end; }
 .nx-player[data-mode="mini"] .nx-progress-row { min-width: 180px; margin-top: 2px; }
-.nx-player[data-mode="mini"] .nx-volume { width: 64px; }
 .nx-player[data-mode="mini"] .nx-play { width: var(--player-mini-play-size); height: var(--player-mini-play-size); }
 
 /* ASCII title scale follows the visual mode. Bar stays intentionally restrained. */
@@ -881,7 +903,6 @@
     grid-template-columns: auto 1fr auto;
     grid-template-areas: "primary progress secondary";
   }
-  .nx-volume { display: none; }
   .nx-player[data-position="bottom"],
   .nx-player[data-position="top"] { width: calc(100% - 16px); }
   .nx-player[data-mode="full"] .nx-main { grid-template-columns: 1fr; }
@@ -992,6 +1013,25 @@
 /* A minimized YouTube track keeps the mandatory player viewport visible; only
    neiroX's transport chrome becomes compact. */
 .nx-player[data-minimized="true"][data-youtube="true"] {
+  width: max(200px, min(100%, 420px)) !important;
+  border-radius: var(--player-radius);
+}
+
+/* SoundCloud's official waveform widget remains visible in every layout. */
+.nx-player[data-soundcloud="true"] .nx-source-surface {
+  aspect-ratio: auto;
+  height: 166px;
+  min-height: 166px;
+  background: transparent;
+}
+.nx-player[data-soundcloud="true"] .nx-source-surface .nx-soundcloud-widget {
+  width: 100%;
+  height: 166px;
+  min-height: 166px;
+  border: 0;
+}
+.nx-player[data-soundcloud="true"] { min-width: 200px; }
+.nx-player[data-minimized="true"][data-soundcloud="true"] {
   width: max(200px, min(100%, 420px)) !important;
   border-radius: var(--player-radius);
 }

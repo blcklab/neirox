@@ -1,4 +1,4 @@
-# Audio, YouTube, and RSS
+# Audio, YouTube, SoundCloud, and RSS
 
 neiroX keeps the track model simple: in most cases, you give a track a `src` and neiroX decides how to play it.
 
@@ -73,6 +73,32 @@ player.setYouTubeTarget('#youtube-player');
 
 neiroX uses the official YouTube iframe player. It does not extract or hide YouTube audio streams.
 
+## SoundCloud
+
+Use a full public, embeddable individual track permalink (replace `artist/track` with your own track):
+
+```ts
+{
+  id: 'sc-1',
+  title: 'SoundCloud track',
+  src: 'https://soundcloud.com/artist/track',
+  source: { type: 'soundcloud' } // optional; inferred from src
+}
+```
+
+`source.url` can override `src`. Explicit `source.type: 'audio'` still overrides automatic detection. neiroX accepts canonical individual track URLs; resolve `on.soundcloud.com` short links in your browser first. Sets, search, private tracks and authenticated streaming are not supported.
+
+PlayerUI supplies a visible official 166px SoundCloud waveform widget, including in minimized mode. To use the headless core, supply a visible target:
+
+```ts
+const player = new Player({ sources: { soundcloud: { target: '#soundcloud-player' } } });
+player.setSoundCloudTarget('#soundcloud-player');
+```
+
+Use `sources: { soundcloud: false }` to disable the provider. Play/pause, stop, seek, volume, mute and neiroX queue advancement use the [official Widget API](https://developers.soundcloud.com/docs/api/html5-widget.html). The widget uses milliseconds internally; neiroX continues exposing seconds. SoundCloud plays at normal speed; changing playback rate is ignored while active and the previous rate is restored when returning to another source.
+
+The SDK loads on demand from `https://w.soundcloud.com/player/api.js`. Sites with CSP must permit that script and the widget frame at `https://w.soundcloud.com`. A public track may still disallow embedding. Browser autoplay rules apply; if playback does not start, press Play or use the widget. There is no direct stream extraction, no API key, and no decoded audio access.
+
 ## RSS and podcasts
 
 Load an RSS or Atom feed with:
@@ -129,6 +155,8 @@ await player.loadRss(feedUrl, {
 ```ts
 import {
   isYouTubeUrl,
+  isSoundCloudUrl,
+  getSoundCloudTrackUrl,
   extractYouTubeVideoId,
   getYouTubeVideoId,
   getTrackSourceType,

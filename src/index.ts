@@ -7,4 +7,4 @@ export { DynamicPlayer, createPlayer } from './create-player.js';
 export { formatTime } from './utils/time.js';
 export type * from './types/index.js';
 
-export { parseRssPlaylist, applyRssProxy, getTrackSourceType, getYouTubeVideoId, extractYouTubeVideoId, isYouTubeUrl } from './sources/index.js';
+export { parseRssPlaylist, applyRssProxy, getTrackSourceType, getYouTubeVideoId, extractYouTubeVideoId, isYouTubeUrl, isSoundCloudUrl, getSoundCloudTrackUrl } from './sources/index.js';

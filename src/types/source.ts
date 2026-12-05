@@ -1,6 +1,6 @@
 import type { PlaylistData, Track } from './track.js';
 
-export type TrackSourceType = 'audio' | 'youtube';
+export type TrackSourceType = 'audio' | 'youtube' | 'soundcloud';
 
 export interface DirectAudioTrackSource {
   type: 'audio';
@@ -17,7 +17,19 @@ export interface YouTubeTrackSource {
   videoId?: string;
 }
 
-export type TrackSource = DirectAudioTrackSource | YouTubeTrackSource;
+export interface SoundCloudTrackSource {
+  type: 'soundcloud';
+  /** Public individual track permalink. Defaults to Track.src. */
+  url?: string;
+}
+
+export type TrackSource = DirectAudioTrackSource | YouTubeTrackSource | SoundCloudTrackSource;
+
+export interface SoundCloudSourceConfig {
+  enabled?: boolean;
+  /** Visible widget target; supplied automatically by PlayerUI. */
+  target?: string | HTMLElement;
+}
 
 export interface YouTubeSourceConfig {
   /** Enable YouTube playback. Defaults to true. */
@@ -38,6 +50,7 @@ export interface RssSourceConfig {
 export interface PlayerSourcesConfig {
   youtube?: false | YouTubeSourceConfig;
   rss?: false | RssSourceConfig;
+  soundcloud?: false | SoundCloudSourceConfig;
 }
 
 export interface RssLoadOptions {
@@ -72,6 +85,8 @@ export type ExternalPlaylistSource = {
 export function getTrackSourceType(track: Track): TrackSourceType {
   if (track.source?.type === 'youtube') return 'youtube';
   if (track.source?.type === 'audio') return 'audio';
+  if (track.source?.type === 'soundcloud') return 'soundcloud';
+  if (isSoundCloudUrl(track.src)) return 'soundcloud';
   return isYouTubeUrl(track.src) ? 'youtube' : 'audio';
 }
 
@@ -115,4 +130,24 @@ function sanitizeVideoId(value: string | null | undefined): string | null {
   if (!value) return null;
   const id = value.split(/[?&#/]/)[0]?.trim() ?? '';
   return /^[A-Za-z0-9_-]{6,20}$/.test(id) ? id : null;
+}
+
+/** Recognize SoundCloud URLs without treating lookalike hosts as providers. */
+export function isSoundCloudUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return /^https?:$/.test(url.protocol) && ['soundcloud.com', 'www.soundcloud.com', 'm.soundcloud.com', 'on.soundcloud.com'].includes(url.hostname.toLowerCase());
+  } catch { return false; }
+}
+
+/** Supports canonical individual track links, not sets or short links. */
+export function getSoundCloudTrackUrl(track: Track): string | null {
+  const raw = track.source?.type === 'soundcloud' ? track.source.url ?? track.src : track.src;
+  try {
+    const url = new URL(raw);
+    if (!isSoundCloudUrl(raw) || url.hostname === 'on.soundcloud.com' || url.username || url.password || url.port) return null;
+    const parts = url.pathname.split('/').filter(Boolean);
+    if (parts.length !== 2 || ['sets', 'tracks', 'likes', 'reposts', 'albums', 'popular-tracks', 'spotlight'].includes(parts[1]!.toLowerCase()) || ['discover', 'search', 'stream', 'you', 'pages', 'stations'].includes(parts[0]!.toLowerCase())) return null;
+    return `https://soundcloud.com/${parts.join('/')}`;
+  } catch { return null; }
 }

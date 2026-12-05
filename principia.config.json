@@ -1,7 +1,7 @@
 {
   "$schema": "./.principia/schemas/v0.23/principia.schema.json",
   "title": "neiroX",
-  "description": "A framework-agnostic TypeScript media player for audio, playlists, podcasts and YouTube.",
+  "description": "A framework-agnostic TypeScript media player for audio, playlists, podcasts, YouTube and SoundCloud.",
   "appearance": {
     "theme": "graphite"
   },

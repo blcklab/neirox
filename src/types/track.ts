@@ -1,7 +1,7 @@
 import type { TrackSource } from './source.js';
 export interface Track {
   id: string;
-  /** Direct media URL or a supported external-source URL such as YouTube. */
+  /** Direct media URL or a supported external-source URL such as YouTube or SoundCloud. */
   src: string;
   /** Optional explicit source descriptor. URL-only tracks are auto-detected. */
   source?: TrackSource;

@@ -7,7 +7,7 @@ async function mountPlayer(host, ui, extra = {}) {
     await Promise.race([
       customElements.whenDefined('neirox-player'),
       new Promise((_, reject) => {
-        timer = setTimeout(() => reject(new Error('The neirox@0.4.0 embed did not register its custom element.')), 4000);
+        timer = setTimeout(() => reject(new Error('The neirox@0.5.0 embed did not register its custom element.')), 4000);
       })
     ]);
   } finally { clearTimeout(timer); }

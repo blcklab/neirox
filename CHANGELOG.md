@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0
+
+- Added public individual SoundCloud tracks through the official visible Widget API; no new runtime dependency or API credentials.
+- Added shared internal iframe backend operations, SoundCloud source helpers, source configuration, mixed-provider playback, and ambient visualizer fallback.
+- Added widget load and playback acknowledgement timeouts, cleanup on track changes, and preservation of the mounted iframe during UI re-renders.
+- Added a mixed-source demo and regression tests. SoundCloud playback speed, sets, short URLs and authenticated streaming remain unsupported.
+- Replaced the always-visible volume slider with an icon and on-demand volume panel for mouse, keyboard and touch. The panel preserves mute and volume controls without shifting the layout.
+
 ## 0.4.0
 
 - Added an optional minimalist canvas visualizer with four modes: `line`, mirrored `spectrum`, upward `levels`, and `pulse`.

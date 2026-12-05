@@ -38,20 +38,14 @@ type YouTubeWindow = Window & typeof globalThis & {
   __neiroxYouTubeApiPromise?: Promise<YouTubeNamespace>;
 };
 
-export interface YouTubePlaybackCallbacks {
-  ready(duration: number): void;
-  play(): void;
-  pause(): void;
-  buffering(): void;
-  time(currentTime: number, duration: number, buffered: number): void;
-  ended(): void;
-  ratechange(rate: number): void;
-  error(code: number | 'AUTOPLAY_BLOCKED', message: string): void;
-}
+import type { ExternalPlayback, ExternalPlaybackCallbacks } from './playback.js';
 
-export class YouTubePlayback {
+export type YouTubePlaybackCallbacks = ExternalPlaybackCallbacks;
+
+export class YouTubePlayback implements ExternalPlayback {
   private target: HTMLElement | null = null;
   private player: YouTubePlayerLike | null = null;
+  private host: HTMLElement | null = null;
   private readyPromise: Promise<void> | null = null;
   private resolveReady: (() => void) | null = null;
   private rejectReady: ((reason?: unknown) => void) | null = null;
@@ -74,6 +68,8 @@ export class YouTubePlayback {
       // A live YouTube iframe cannot be reparented safely through the API.
       // Recreate it on the next load when consumers intentionally change targets.
       this.player.destroy();
+      this.host?.remove();
+      this.host = null;
       this.player = null;
       this.readyPromise = null;
     }
@@ -87,6 +83,7 @@ export class YouTubePlayback {
     this.currentVideoId = videoId;
     const player = await this.ensurePlayer();
     await this.waitUntilReady();
+    this.assertAlive();
     player.cueVideoById({ videoId });
     this.applySettings();
     this.emitTime();
@@ -96,6 +93,7 @@ export class YouTubePlayback {
     this.assertAlive();
     const player = await this.ensurePlayer();
     await this.waitUntilReady();
+    this.assertAlive();
     if (!this.currentVideoId) throw new Error('No YouTube track is loaded.');
     player.playVideo();
   }
@@ -155,8 +153,11 @@ export class YouTubePlayback {
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
+    this.rejectReady?.(new Error('YouTube playback destroyed.'));
     this.stopTimer();
     this.player?.destroy();
+    this.host?.remove();
+    this.host = null;
     this.player = null;
     this.readyPromise = null;
     this.resolveReady = null;
@@ -176,9 +177,11 @@ export class YouTubePlayback {
     target.dataset.neiroxYoutubeSurface = '';
 
     const api = await loadYouTubeApi();
+    this.assertAlive();
     target.replaceChildren();
     const host = document.createElement('div');
     host.className = 'nx-youtube-host';
+    this.host = host;
     target.appendChild(host);
 
     this.readyPromise = new Promise<void>((resolve, reject) => {
@@ -253,6 +256,7 @@ export class YouTubePlayback {
   }
 
   private onError(event: YouTubeErrorEvent): void {
+    if (this.destroyed) return;
     this.stopTimer();
     const messages: Record<number, string> = {
       2: 'Invalid YouTube video ID or parameter.',

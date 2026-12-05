@@ -24,5 +24,5 @@ export type {
 } from './config.js';
 export type { PlayerEvent, PlayerEventMap } from './events.js';
 
-export type { TrackSourceType, DirectAudioTrackSource, YouTubeTrackSource, TrackSource, YouTubeSourceConfig, RssSourceConfig, PlayerSourcesConfig, RssLoadOptions, RssParseOptions, ExternalPlaylistSource } from './source.js';
-export { getTrackSourceType, getYouTubeVideoId, extractYouTubeVideoId, isYouTubeUrl } from './source.js';
+export type { TrackSourceType, DirectAudioTrackSource, YouTubeTrackSource, SoundCloudTrackSource, TrackSource, YouTubeSourceConfig, SoundCloudSourceConfig, RssSourceConfig, PlayerSourcesConfig, RssLoadOptions, RssParseOptions, ExternalPlaylistSource } from './source.js';
+export { getTrackSourceType, getYouTubeVideoId, extractYouTubeVideoId, isYouTubeUrl, isSoundCloudUrl, getSoundCloudTrackUrl } from './source.js';

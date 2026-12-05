@@ -49,7 +49,8 @@ ui: {
     type: 'line',
     intensity: 0.68,
     smoothing: 0.72,
-    youtubeFallback: 'ambient'
+    youtubeFallback: 'ambient',
+    soundcloudFallback: 'ambient'
   }
 }
 ```
@@ -79,18 +80,19 @@ RSS episodes use the same direct-audio path after their enclosures are normalize
 
 If the browser cannot expose the media stream, playback continues normally and the visualizer falls back to its quiet resting state. neiroX does not reroute the media element through Web Audio just to force visualization.
 
-## YouTube
+## YouTube and SoundCloud
 
-The official YouTube iframe does not expose decoded audio samples to neiroX. The visualizer therefore never pretends to show YouTube frequency data.
+The official YouTube and SoundCloud iframes do not expose decoded audio samples to neiroX. The visualizer therefore never pretends to show YouTube frequency data.
 
-By default, a playing YouTube track uses a slow `ambient` motion that reflects playback state only:
+By default, a playing YouTube or SoundCloud track uses a slow `ambient` motion that reflects playback state only:
 
 ```ts
 ui: {
   visualizer: {
     enabled: true,
     type: 'line',
-    youtubeFallback: 'ambient'
+    youtubeFallback: 'ambient',
+    soundcloudFallback: 'ambient'
   }
 }
 ```
@@ -101,7 +103,8 @@ Disable the fallback if you prefer:
 ui: {
   visualizer: {
     enabled: true,
-    youtubeFallback: 'none'
+    youtubeFallback: 'none',
+    soundcloudFallback: 'none'
   }
 }
 ```
