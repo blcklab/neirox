@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1
+
+- Expose the existing visualizer through `mountPlayerVisualizer` in `neirox/ui` for custom interfaces. Playback ownership and source handling are unchanged.
+
 ## 0.5.0
 
 - Added public individual SoundCloud tracks through the official visible Widget API; no new runtime dependency or API credentials.
