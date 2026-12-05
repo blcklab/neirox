@@ -1,3 +1,18 @@
+<p align="center">
+  <img
+    src="https://cdn.jsdelivr.net/gh/blcklab/neirox@master/docs/logo.png"
+    alt="NeiroX logo"
+    width="110"
+  />
+</p>
+
+<p align="left">
+  <img src="https://img.shields.io/npm/v/neirox?style=flat-square" alt="npm version" />
+  <img src="https://img.shields.io/npm/dm/neirox?style=flat-square" alt="downloads" />
+  <img src="https://github.com/blcklab/neirox/actions/workflows/ci.yml/badge.svg?style=flat-square" alt="tests" />
+  <img src="https://img.shields.io/github/license/blcklab/neirox?style=flat-square" alt="license" />
+</p>
+
 # neiroX
 
 A small, framework-agnostic media player for the web.
